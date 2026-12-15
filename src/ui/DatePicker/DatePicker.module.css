@@ -145,6 +145,8 @@
 }
 
 .timeInput {
+  width: 84px;
+  text-align: center;
   height: var(--control-md);
   padding: 0 var(--space-2);
   border: 0;

@@ -116,7 +116,6 @@ export function DatePicker({ value, onChange, withTime = false, defaultTime = '1
     go(next);
   };
 
-  const timeValue = value ? format(value, 'HH:mm') : '';
   const title = format(month, 'LLLL yyyy', { locale: fr });
 
   return (
@@ -169,24 +168,60 @@ export function DatePicker({ value, onChange, withTime = false, defaultTime = '1
         ))}
       </div>
 
-      {withTime ? (
-        <label className={styles.time}>
-          <span className={styles.timeLabel}>Heure</span>
-          <input
-            type="time"
-            className={styles.timeInput}
-            value={timeValue}
-            disabled={!value}
-            onChange={(e) => {
-              if (!value || !e.target.value) return;
-              const [h = '0', m = '0'] = e.target.value.split(':');
-              const next = new Date(value);
-              next.setHours(Number(h), Number(m), 0, 0);
-              onChange(next);
-            }}
-          />
-        </label>
-      ) : null}
+      {withTime ? <TimeField value={value} onChange={onChange} /> : null}
     </div>
+  );
+}
+
+
+/** « 9 », « 9h30 », « 0930 », « 09:30 » → [9, 30] ; saisie invalide → null. */
+function parseTime(text: string): [number, number] | null {
+  const m = /^\s*(\d{1,2})\s*(?:[:hH.\s]\s*(\d{1,2})?|(\d{2}))?\s*$/.exec(text);
+  if (!m) return null;
+  const h = Number(m[1]);
+  const min = Number(m[2] ?? m[3] ?? 0);
+  return h <= 23 && min <= 59 ? [h, min] : null;
+}
+
+/** Heure sur 24 h, saisie libre validée à la sortie du champ ou avec Entrée. */
+function TimeField({ value, onChange }: { value: Date | null; onChange: (date: Date) => void }) {
+  const shown = value ? format(value, 'HH:mm') : '';
+  const [draft, setDraft] = useState(shown);
+  useEffect(() => setDraft(shown), [shown]);
+
+  const commit = () => {
+    const parsed = parseTime(draft);
+    if (!value || !parsed) {
+      setDraft(shown);
+      return;
+    }
+    const next = new Date(value);
+    next.setHours(parsed[0], parsed[1], 0, 0);
+    if (next.getTime() !== value.getTime()) onChange(next);
+    else setDraft(shown);
+  };
+
+  return (
+    <label className={styles.time}>
+      <span className={styles.timeLabel}>Heure</span>
+      <input
+        type="text"
+        inputMode="numeric"
+        autoComplete="off"
+        maxLength={5}
+        placeholder="hh:mm"
+        className={styles.timeInput}
+        value={draft}
+        disabled={!value}
+        onChange={(e) => setDraft(e.target.value)}
+        onBlur={commit}
+        onKeyDown={(e) => {
+          if (e.key === 'Enter') {
+            e.preventDefault();
+            commit();
+          }
+        }}
+      />
+    </label>
   );
 }

@@ -95,10 +95,14 @@
   --brand-gradient: linear-gradient(135deg, #5a46e0 0%, #9b4fe3 100%);
 
   /* Verre : éléments posés sur un fond de tableau (toujours profond, donc texte clair). */
-  --glass: rgba(255, 255, 255, 0.14);
-  --glass-hover: rgba(255, 255, 255, 0.24);
-  --glass-active: rgba(255, 255, 255, 0.32);
-  --glass-border: rgba(255, 255, 255, 0.2);
+  /* Deux couches (voile sombre + reflet clair) : lisible même sur l'extrémité claire d'un dégradé.
+     À utiliser avec `background:` (pas `background-color`). */
+  --glass: linear-gradient(rgba(255, 255, 255, 0.15), rgba(255, 255, 255, 0.15)), rgba(14, 11, 38, 0.3);
+  --glass-hover: linear-gradient(rgba(255, 255, 255, 0.26), rgba(255, 255, 255, 0.26)), rgba(14, 11, 38, 0.3);
+  --glass-active: linear-gradient(rgba(255, 255, 255, 0.34), rgba(255, 255, 255, 0.34)), rgba(14, 11, 38, 0.3);
+  /* Voile posé par l'AppShell sur tout fond de tableau (contraste du texte clair). */
+  --board-veil: rgba(12, 10, 36, 0.14);
+  --glass-border: rgba(255, 255, 255, 0.18);
   --glass-chrome: rgba(14, 11, 38, 0.34);
   --on-glass: #ffffff;
   --on-glass-muted: rgba(255, 255, 255, 0.78);
@@ -176,7 +180,7 @@
 
   --text: #1a1830;
   --text-secondary: #524e6e;
-  --text-muted: #6b6787;
+  --text-muted: #625e7e;
   --text-disabled: #a5a2bb;
   --text-inverse: #ffffff;
 
@@ -196,6 +200,7 @@
   --warning-soft: #fdf1cc;
   --warning-text: #6f4a00;
   --danger: #c5322b;
+  --danger-solid: #c5322b;
   --danger-hover: #ad2620;
   --danger-soft: #ffe6e3;
   --danger-text: #a3231d;
@@ -246,13 +251,13 @@
 
   --text: #edecf8;
   --text-secondary: #b9b6d4;
-  --text-muted: #938fb3;
+  --text-muted: #a19dc0;
   --text-disabled: #64617f;
   --text-inverse: #14131f;
 
   --accent: #6c59ee;
-  --accent-hover: #7b69f5;
-  --accent-active: #5d4ae0;
+  --accent-hover: #5f4ce6;
+  --accent-active: #5341d6;
   --accent-soft: #2a2655;
   --accent-soft-hover: #353069;
   --accent-text: #ada2ff;
@@ -266,7 +271,8 @@
   --warning-soft: #3d2f0c;
   --warning-text: #f2cd72;
   --danger: #e2574d;
-  --danger-hover: #ec6a60;
+  --danger-solid: #c93a32;
+  --danger-hover: #b62f28;
   --danger-soft: #45191a;
   --danger-text: #ff9c93;
   --info: #5a92f5;

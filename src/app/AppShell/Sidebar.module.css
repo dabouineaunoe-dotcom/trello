@@ -26,8 +26,8 @@
 .glass {
   --chrome-fg: #ffffff;
   --chrome-muted: rgba(255, 255, 255, 0.76);
-  --chrome-hover: rgba(255, 255, 255, 0.14);
-  --chrome-active: rgba(255, 255, 255, 0.24);
+  --chrome-hover: rgba(255, 255, 255, 0.12);
+  --chrome-active: rgba(255, 255, 255, 0.22);
   --chrome-active-fg: #ffffff;
   --chrome-border: rgba(255, 255, 255, 0.35);
   background: var(--glass-chrome);

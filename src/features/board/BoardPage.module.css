@@ -42,7 +42,7 @@
     padding: var(--space-2) var(--space-3) 0;
   }
   .title {
-    flex: 1;
+    flex: 1 1 calc(100% - 56px);
     font-size: var(--text-lg);
   }
   .spacer {

@@ -55,6 +55,12 @@
   padding: 0 var(--space-3);
 }
 
+@media (max-width: 899.98px) {
+  .search {
+    padding: 0 var(--space-1);
+  }
+}
+
 .search > * {
   width: 100%;
   max-width: 460px;

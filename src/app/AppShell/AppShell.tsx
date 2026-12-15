@@ -95,7 +95,7 @@ export function AppShell({ route }: AppShellProps) {
   return (
     <div
       className={cx(styles.shell, immersive && styles.immersive, plannerOpen && styles.withPlanner)}
-      style={immersive ? { background: backgroundCss(board.background) } : undefined}
+      style={immersive ? { background: `linear-gradient(var(--board-veil), var(--board-veil)), ${backgroundCss(board.background)}` } : undefined}
     >
       <SkipLink />
       <TopBar

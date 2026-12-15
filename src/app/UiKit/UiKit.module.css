@@ -97,6 +97,10 @@
   min-width: 0;
 }
 
+.column > [role='tablist'] {
+  align-self: flex-start;
+}
+
 .row {
   display: flex;
   flex-wrap: wrap;
