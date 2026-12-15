@@ -8,11 +8,13 @@ import { isLabelColor, isLabelShade } from './colors';
 import { parseDate } from './dates';
 import { DEFAULT_PREFS } from './factories';
 import { isSafeKey } from './ids';
+import { BOARD_ROLES } from '@/types';
 import type {
   Activity,
   Attachment,
   Board,
   BoardBackground,
+  BoardRole,
   Card,
   CardCover,
   CheckItem,
@@ -109,11 +111,34 @@ function normalizeBackground(raw: unknown): BoardBackground {
   return isKnownBackground(bg) ? bg : DEFAULT_BACKGROUND;
 }
 
+/**
+ * Rôles d'un tableau. Données anciennes ou abîmées : on reconstruit depuis `ownerId` (admin) et
+ * `memberIds` (membres) ; s'il ne reste aucun admin, le créateur (sinon le premier membre) le devient.
+ */
+function normalizeRoles(raw: Raw, ownerId: string): Record<string, BoardRole> {
+  const roles: Record<string, BoardRole> = {};
+  if (isObject(raw.roles)) {
+    for (const [k, v] of Object.entries(raw.roles)) {
+      if (isSafeKey(k)) roles[k] = oneOf(v, BOARD_ROLES, 'observer');
+    }
+  } else {
+    for (const m of keys(raw.memberIds)) roles[m] = 'member';
+    if (ownerId) roles[ownerId] = 'admin';
+  }
+  if (!Object.values(roles).includes('admin')) {
+    const promoted = ownerId && Object.hasOwn(roles, ownerId) ? ownerId : (Object.keys(roles)[0] ?? ownerId);
+    if (promoted) roles[promoted] = 'admin';
+  }
+  return roles;
+}
+
 export function normalizeBoard(raw: unknown): Board | null {
   if (!isObject(raw)) return null;
   const id = key(raw.id);
   if (!id) return null;
   const createdAt = isoOr(raw.createdAt, EPOCH);
+  const ownerId = key(raw.ownerId) ?? '';
+  const roles = normalizeRoles(raw, ownerId);
   return {
     id,
     title: str(raw.title, 'Sans titre'),
@@ -125,8 +150,9 @@ export function normalizeBoard(raw: unknown): Board | null {
     updatedAt: isoOr(raw.updatedAt, createdAt),
     labels: list(raw.labels, normalizeLabel),
     customFields: list(raw.customFields, normalizeCustomField),
-    memberIds: keys(raw.memberIds),
-    ownerId: key(raw.ownerId) ?? '',
+    roles,
+    memberIds: Object.keys(roles),
+    ownerId,
   };
 }
 

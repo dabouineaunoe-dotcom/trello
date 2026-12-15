@@ -48,6 +48,11 @@ export interface Ctx {
   me: MemberId;
   now: ISO;
   limits: PlatformLimits;
+  /**
+   * Renseigné par une fonction métier quand l'action est refusée faute de droits (SPEC §5.7) :
+   * message à afficher. L'action est alors sans effet.
+   */
+  denied?: string;
 }
 
 export const EMPTY_DATA: Data = {

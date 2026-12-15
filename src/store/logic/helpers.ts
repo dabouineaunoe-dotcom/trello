@@ -1,7 +1,36 @@
 import type { Ctx, Data } from '../state';
 import { newId } from '@/lib/ids';
 import { placeAt, sortByPos } from '@/lib/positions';
-import type { ActivityType, Board, Card, ID, Label, List } from '@/types';
+import { boardCan, PERMISSION_DENIED_MESSAGE } from '@/lib/permissions';
+import type { ActivityType, Board, Card, ID, Label, List, Permission } from '@/types';
+
+/** Refuse l'action en cours : elle doit alors ne rien modifier. */
+export function deny(ctx: Ctx, message: string): false {
+  ctx.denied = message;
+  return false;
+}
+
+/**
+ * Vérifie que l'utilisateur courant détient `permission` sur le tableau. Tableau inconnu :
+ * `false` sans message (no-op silencieux) ; droit manquant : `false` + refus signalé.
+ */
+export function allow(d: Data, ctx: Ctx, boardId: ID | undefined, permission: Permission): boolean {
+  const board = boardId ? d.boards[boardId] : undefined;
+  if (!board) return false;
+  return boardCan(board, ctx.me, permission) || deny(ctx, PERMISSION_DENIED_MESSAGE[permission]);
+}
+
+/** `allow` pour une liste (défaut : `board.edit`). */
+export function allowList(d: Data, ctx: Ctx, listId: ID | undefined, permission: Permission = 'board.edit'): boolean {
+  const list = listId ? d.lists[listId] : undefined;
+  return list !== undefined && allow(d, ctx, list.boardId, permission);
+}
+
+/** `allow` pour une carte (défaut : `card.edit`). */
+export function allowCard(d: Data, ctx: Ctx, cardId: ID | undefined, permission: Permission = 'card.edit'): boolean {
+  const card = cardId ? d.cards[cardId] : undefined;
+  return card !== undefined && allow(d, ctx, card.boardId, permission);
+}
 
 /** Listes d'un tableau, triées. Par défaut sans les archivées. */
 export function listsOf(d: Data, boardId: ID, includeArchived = false): List[] {

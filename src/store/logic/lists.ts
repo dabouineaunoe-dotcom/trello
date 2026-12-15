@@ -1,6 +1,6 @@
 import type { Ctx, Data } from '../state';
 import { removeCard } from './cards';
-import { adaptCardToBoard, cardsOf, cloneCard, insertPosition, listsOf, log } from './helpers';
+import { adaptCardToBoard, allow, allowList, cardsOf, cloneCard, insertPosition, listsOf, log } from './helpers';
 import { makeList } from '@/lib/factories';
 import { newId } from '@/lib/ids';
 import { POSITION_STEP } from '@/lib/positions';
@@ -8,6 +8,7 @@ import type { Card, ID, LabelColor, List } from '@/types';
 
 /** Crée une liste en bout de tableau, ou à `index` parmi les listes visibles. */
 export function createList(d: Data, ctx: Ctx, boardId: ID, title: string, index?: number): ID | null {
+  if (!allow(d, ctx, boardId, 'board.edit')) return null;
   const name = title.trim();
   if (!d.boards[boardId] || !name) return null;
   const siblings = listsOf(d, boardId);
@@ -18,6 +19,7 @@ export function createList(d: Data, ctx: Ctx, boardId: ID, title: string, index?
 }
 
 export function renameList(d: Data, ctx: Ctx, listId: ID, title: string): void {
+  if (!allowList(d, ctx, listId)) return;
   const list = d.lists[listId];
   const name = title.trim();
   if (!list || !name || name === list.title) return;
@@ -30,11 +32,12 @@ export function renameList(d: Data, ctx: Ctx, listId: ID, title: string): void {
  * vers un autre tableau : ses cartes la suivent et leurs étiquettes sont adaptées.
  */
 export function moveList(d: Data, ctx: Ctx, listId: ID, target: { index: number; boardId?: ID }): void {
+  if (!allowList(d, ctx, listId)) return;
   const list = d.lists[listId];
   if (!list) return;
   const toBoardId = target.boardId ?? list.boardId;
   const toBoard = d.boards[toBoardId];
-  if (!toBoard) return;
+  if (!toBoard || !allow(d, ctx, toBoardId, 'board.edit')) return;
   const siblings = listsOf(d, toBoardId).filter((l) => l.id !== listId);
   list.pos = insertPosition(siblings, target.index);
   if (toBoardId !== list.boardId) {
@@ -47,6 +50,7 @@ export function moveList(d: Data, ctx: Ctx, listId: ID, target: { index: number;
 
 /** Copie une liste (et ses cartes non archivées) juste après l'originale. */
 export function copyList(d: Data, ctx: Ctx, listId: ID, title?: string): ID | null {
+  if (!allowList(d, ctx, listId)) return null;
   const source = d.lists[listId];
   if (!source) return null;
   const visible = listsOf(d, source.boardId);
@@ -70,6 +74,7 @@ export function copyList(d: Data, ctx: Ctx, listId: ID, title?: string): ID | nu
 }
 
 export function setListArchived(d: Data, ctx: Ctx, listId: ID, archived: boolean): void {
+  if (!allowList(d, ctx, listId)) return;
   const list = d.lists[listId];
   if (!list || list.archived === archived) return;
   list.archived = archived;
@@ -83,6 +88,7 @@ export function setListArchived(d: Data, ctx: Ctx, listId: ID, archived: boolean
 
 /** Suppression définitive de la liste et de toutes ses cartes. */
 export function deleteList(d: Data, ctx: Ctx, listId: ID): void {
+  if (!allowList(d, ctx, listId)) return;
   const list = d.lists[listId];
   if (!list) return;
   for (const card of cardsOf(d, listId, true)) removeCard(d, card.id);
@@ -90,12 +96,14 @@ export function deleteList(d: Data, ctx: Ctx, listId: ID): void {
   log(d, ctx, list.boardId, 'list.delete', { list: list.title });
 }
 
-export function setListCollapsed(d: Data, _ctx: Ctx, listId: ID, collapsed: boolean): void {
+export function setListCollapsed(d: Data, ctx: Ctx, listId: ID, collapsed: boolean): void {
+  if (!allowList(d, ctx, listId)) return;
   const list = d.lists[listId];
   if (list) list.collapsed = collapsed;
 }
 
-export function setListColor(d: Data, _ctx: Ctx, listId: ID, color: LabelColor | null): void {
+export function setListColor(d: Data, ctx: Ctx, listId: ID, color: LabelColor | null): void {
+  if (!allowList(d, ctx, listId)) return;
   const list = d.lists[listId];
   if (!list) return;
   if (color) list.color = color;
@@ -113,7 +121,8 @@ const COMPARATORS: Record<ListSort, (a: Card, b: Card) => number> = {
 };
 
 /** Trie les cartes visibles d'une liste et renumérote leurs positions. */
-export function sortList(d: Data, _ctx: Ctx, listId: ID, by: ListSort): void {
+export function sortList(d: Data, ctx: Ctx, listId: ID, by: ListSort): void {
+  if (!allowList(d, ctx, listId)) return;
   const cards = cardsOf(d, listId);
   const sorted = [...cards].sort((a, b) => COMPARATORS[by](a, b) || a.pos - b.pos);
   sorted.forEach((card, i) => {
@@ -124,6 +133,7 @@ export function sortList(d: Data, _ctx: Ctx, listId: ID, by: ListSort): void {
 
 /** Déplace toutes les cartes visibles d'une liste à la fin d'une autre (même tableau ou non). */
 export function moveAllCards(d: Data, ctx: Ctx, fromListId: ID, toListId: ID): void {
+  if (!allowList(d, ctx, fromListId, 'card.edit') || !allowList(d, ctx, toListId, 'card.edit')) return;
   const from = d.lists[fromListId];
   const to = d.lists[toListId];
   if (!from || !to || fromListId === toListId) return;
@@ -139,6 +149,7 @@ export function moveAllCards(d: Data, ctx: Ctx, fromListId: ID, toListId: ID): v
 }
 
 export function archiveAllCards(d: Data, ctx: Ctx, listId: ID): void {
+  if (!allowList(d, ctx, listId)) return;
   for (const card of cardsOf(d, listId)) {
     card.archived = true;
     card.updatedAt = ctx.now;

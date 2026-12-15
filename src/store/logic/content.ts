@@ -1,6 +1,6 @@
 import type { Ctx, Data } from '../state';
 import { createCard } from './cards';
-import { log, moveInArray, toggleIn, touchCard } from './helpers';
+import { allowCard, log, moveInArray, toggleIn, touchCard } from './helpers';
 import { newId } from '@/lib/ids';
 import { parseFlowboardLink } from '@/lib/links';
 import { isSafeHttpsUrl } from '@/lib/markdown';
@@ -16,6 +16,7 @@ export function addChecklist(
   title: string,
   copyFrom?: { cardId: ID; checklistId: ID },
 ): ID | null {
+  if (!allowCard(d, ctx, cardId)) return null;
   const card = d.cards[cardId];
   if (!card) return null;
   const source = copyFrom ? d.cards[copyFrom.cardId]?.checklists.find((c) => c.id === copyFrom.checklistId) : undefined;
@@ -44,6 +45,7 @@ export function updateChecklist(
   checklistId: ID,
   patch: { title?: string; hideCompleted?: boolean },
 ): void {
+  if (!allowCard(d, ctx, cardId)) return;
   const found = findChecklist(d, cardId, checklistId);
   if (!found) return;
   if (patch.title?.trim()) found.checklist.title = patch.title.trim();
@@ -52,6 +54,7 @@ export function updateChecklist(
 }
 
 export function deleteChecklist(d: Data, ctx: Ctx, cardId: ID, checklistId: ID): void {
+  if (!allowCard(d, ctx, cardId)) return;
   const found = findChecklist(d, cardId, checklistId);
   if (!found) return;
   found.card.checklists = found.card.checklists.filter((c) => c.id !== checklistId);
@@ -60,6 +63,7 @@ export function deleteChecklist(d: Data, ctx: Ctx, cardId: ID, checklistId: ID):
 }
 
 export function moveChecklist(d: Data, ctx: Ctx, cardId: ID, checklistId: ID, toIndex: number): void {
+  if (!allowCard(d, ctx, cardId)) return;
   const card = d.cards[cardId];
   if (!card) return;
   moveInArray(card.checklists, card.checklists.findIndex((c) => c.id === checklistId), toIndex);
@@ -67,6 +71,7 @@ export function moveChecklist(d: Data, ctx: Ctx, cardId: ID, checklistId: ID, to
 }
 
 export function addCheckItem(d: Data, ctx: Ctx, cardId: ID, checklistId: ID, text: string, index?: number): ID | null {
+  if (!allowCard(d, ctx, cardId)) return null;
   const found = findChecklist(d, cardId, checklistId);
   const clean = text.trim();
   if (!found || !clean) return null;
@@ -93,6 +98,7 @@ function findItem(card: Card, itemId: ID): { checklist: Checklist; item: CheckIt
 }
 
 export function updateCheckItem(d: Data, ctx: Ctx, cardId: ID, itemId: ID, patch: CheckItemPatch): void {
+  if (!allowCard(d, ctx, cardId)) return;
   const card = d.cards[cardId];
   const found = card ? findItem(card, itemId) : null;
   if (!card || !found) return;
@@ -114,6 +120,7 @@ export function updateCheckItem(d: Data, ctx: Ctx, cardId: ID, itemId: ID, patch
 }
 
 export function deleteCheckItem(d: Data, ctx: Ctx, cardId: ID, itemId: ID): void {
+  if (!allowCard(d, ctx, cardId)) return;
   const card = d.cards[cardId];
   const found = card ? findItem(card, itemId) : null;
   if (!card || !found) return;
@@ -123,6 +130,7 @@ export function deleteCheckItem(d: Data, ctx: Ctx, cardId: ID, itemId: ID): void
 
 /** Déplace un item à `toIndex` de la checklist `toChecklistId` (même carte). */
 export function moveCheckItem(d: Data, ctx: Ctx, cardId: ID, itemId: ID, toChecklistId: ID, toIndex: number): void {
+  if (!allowCard(d, ctx, cardId)) return;
   const card = d.cards[cardId];
   const found = card ? findItem(card, itemId) : null;
   const target = card?.checklists.find((c) => c.id === toChecklistId);
@@ -134,6 +142,7 @@ export function moveCheckItem(d: Data, ctx: Ctx, cardId: ID, itemId: ID, toCheck
 
 /** Convertit un item en carte, juste sous la carte d'origine ; l'item disparaît. */
 export function convertCheckItemToCard(d: Data, ctx: Ctx, cardId: ID, itemId: ID): ID | null {
+  if (!allowCard(d, ctx, cardId)) return null;
   const card = d.cards[cardId];
   const found = card ? findItem(card, itemId) : null;
   if (!card || !found) return null;
@@ -157,6 +166,7 @@ export function convertCheckItemToCard(d: Data, ctx: Ctx, cardId: ID, itemId: ID
 
 /** Lie deux cartes dans les deux sens. Renvoie `false` si rien n'a changé. */
 export function linkCards(d: Data, ctx: Ctx, aId: ID, bId: ID): boolean {
+  if (!allowCard(d, ctx, aId) || !allowCard(d, ctx, bId)) return false;
   const a = d.cards[aId];
   const b = d.cards[bId];
   if (!a || !b || aId === bId) return false;
@@ -172,6 +182,7 @@ export function linkCards(d: Data, ctx: Ctx, aId: ID, bId: ID): boolean {
 
 /** Délie deux cartes dans les deux sens et retire les pièces jointes « carte » réciproques. */
 export function unlinkCards(d: Data, ctx: Ctx, aId: ID, bId: ID): void {
+  if (!allowCard(d, ctx, aId)) return;
   const a = d.cards[aId];
   const b = d.cards[bId];
   for (const [card, otherId] of [
@@ -188,7 +199,9 @@ export function unlinkCards(d: Data, ctx: Ctx, aId: ID, bId: ID): void {
 
 // --------------------------------------------------------------------------- pièces jointes
 
-export type AttachResult = { ok: true; id: ID } | { ok: false; reason: 'missing' | 'bad_url' | 'too_large' | 'bad_type' | 'duplicate' };
+export type AttachResult = { ok: true; id: ID } | { ok: false; reason: 'missing' | 'forbidden' | 'bad_url' | 'too_large' | 'bad_type' | 'duplicate' };
+
+const REFUSED: AttachResult = { ok: false, reason: 'forbidden' };
 
 function pushAttachment(d: Data, ctx: Ctx, card: Card, att: Omit<Attachment, 'id' | 'addedAt' | 'addedBy'>): ID {
   const id = newId();
@@ -200,6 +213,7 @@ function pushAttachment(d: Data, ctx: Ctx, card: Card, att: Omit<Attachment, 'id
 
 /** Joint une carte (vignette riche) et crée le lien bidirectionnel. */
 export function addCardAttachment(d: Data, ctx: Ctx, cardId: ID, targetCardId: ID): AttachResult {
+  if (!allowCard(d, ctx, cardId)) return REFUSED;
   const card = d.cards[cardId];
   const target = d.cards[targetCardId];
   if (!card || !target || cardId === targetCardId) return { ok: false, reason: 'missing' };
@@ -210,6 +224,7 @@ export function addCardAttachment(d: Data, ctx: Ctx, cardId: ID, targetCardId: I
 }
 
 export function addBoardAttachment(d: Data, ctx: Ctx, cardId: ID, boardId: ID): AttachResult {
+  if (!allowCard(d, ctx, cardId)) return REFUSED;
   const card = d.cards[cardId];
   const board = d.boards[boardId];
   if (!card || !board) return { ok: false, reason: 'missing' };
@@ -222,6 +237,7 @@ export function addBoardAttachment(d: Data, ctx: Ctx, cardId: ID, boardId: ID): 
  * un tableau existant devient une pièce jointe « carte » / « tableau ». Sinon `https://` exigé.
  */
 export function addLinkAttachment(d: Data, ctx: Ctx, cardId: ID, input: { url: string; name?: string }): AttachResult {
+  if (!allowCard(d, ctx, cardId)) return REFUSED;
   const card = d.cards[cardId];
   if (!card) return { ok: false, reason: 'missing' };
   const internal = parseFlowboardLink(input.url);
@@ -244,6 +260,7 @@ export interface FileInput {
 
 /** Joint un fichier (image ou PDF). Le contenu est stocké à part, dans `files/<id>`. */
 export function addFileAttachment(d: Data, ctx: Ctx, cardId: ID, file: FileInput): AttachResult {
+  if (!allowCard(d, ctx, cardId)) return REFUSED;
   const card = d.cards[cardId];
   if (!card) return { ok: false, reason: 'missing' };
   if (!(ATTACHMENT_MIME_TYPES as readonly string[]).includes(file.mime) || !file.dataUrl.startsWith(`data:${file.mime};base64,`)) {
@@ -256,6 +273,7 @@ export function addFileAttachment(d: Data, ctx: Ctx, cardId: ID, file: FileInput
 }
 
 export function renameAttachment(d: Data, ctx: Ctx, cardId: ID, attachmentId: ID, name: string): void {
+  if (!allowCard(d, ctx, cardId)) return;
   const card = d.cards[cardId];
   const att = card?.attachments.find((a) => a.id === attachmentId);
   if (!card || !att || !name.trim()) return;
@@ -265,6 +283,7 @@ export function renameAttachment(d: Data, ctx: Ctx, cardId: ID, attachmentId: ID
 
 /** Retire une pièce jointe ; « carte » : délie aussi les deux cartes ; « fichier » : supprime le contenu. */
 export function removeAttachment(d: Data, ctx: Ctx, cardId: ID, attachmentId: ID): void {
+  if (!allowCard(d, ctx, cardId)) return;
   const card = d.cards[cardId];
   const att = card?.attachments.find((a) => a.id === attachmentId);
   if (!card || !att) return;
@@ -279,6 +298,7 @@ export function removeAttachment(d: Data, ctx: Ctx, cardId: ID, attachmentId: ID
 // ----------------------------------------------------------------------------- commentaires
 
 export function addComment(d: Data, ctx: Ctx, cardId: ID, text: string): ID | null {
+  if (!allowCard(d, ctx, cardId, 'comment')) return null;
   const card = d.cards[cardId];
   const clean = text.trim();
   if (!card || !clean) return null;
@@ -291,6 +311,7 @@ export function addComment(d: Data, ctx: Ctx, cardId: ID, text: string): ID | nu
 
 /** Modifie un commentaire — seulement le sien. */
 export function editComment(d: Data, ctx: Ctx, cardId: ID, commentId: ID, text: string): void {
+  if (!allowCard(d, ctx, cardId, 'comment')) return;
   const card = d.cards[cardId];
   const comment = card?.comments.find((c) => c.id === commentId);
   const clean = text.trim();
@@ -302,6 +323,7 @@ export function editComment(d: Data, ctx: Ctx, cardId: ID, commentId: ID, text: 
 
 /** Supprime un commentaire — seulement le sien. */
 export function deleteComment(d: Data, ctx: Ctx, cardId: ID, commentId: ID): void {
+  if (!allowCard(d, ctx, cardId, 'comment')) return;
   const card = d.cards[cardId];
   const comment = card?.comments.find((c) => c.id === commentId);
   if (!card || !comment || comment.authorId !== ctx.me) return;
@@ -313,6 +335,7 @@ export function deleteComment(d: Data, ctx: Ctx, cardId: ID, commentId: ID): voi
 
 /** Définit (ou efface avec `null`) la valeur d'un champ ; la valeur est contrôlée selon le type. */
 export function setCardCustomField(d: Data, ctx: Ctx, cardId: ID, fieldId: ID, value: CustomFieldValue): void {
+  if (!allowCard(d, ctx, cardId)) return;
   const card = d.cards[cardId];
   const def = card ? d.boards[card.boardId]?.customFields.find((f) => f.id === fieldId) : undefined;
   if (!card || !def) return;

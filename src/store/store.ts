@@ -126,6 +126,11 @@ export function commit<R>(recipe: (d: Data, ctx: Ctx) => R, options: CommitOptio
   const [next, patches, inverse] = produceWithPatches(prev, (draft) => {
     result = recipe(draft as Data, ctx);
   });
+  if (ctx.denied) {
+    // Droits insuffisants (SPEC §5.7) : rien n'est appliqué, l'utilisateur est prévenu.
+    toast.error(ctx.denied);
+    return result;
+  }
   if (patches.length === 0) return result;
   if (prev.sync.readOnly && touchesEntities(patches)) {
     toast.error('Lecture seule : vous ne pouvez pas modifier ces données.');

@@ -22,7 +22,8 @@ export function makeBoard(init: Partial<Board> & { title: string; ownerId: Membe
     updatedAt: now,
     labels: makeDefaultLabels(),
     customFields: [],
-    memberIds: [init.ownerId],
+    roles: init.ownerId ? { [init.ownerId]: 'admin' } : {},
+    memberIds: init.ownerId ? [init.ownerId] : [],
     ...init,
   };
 }

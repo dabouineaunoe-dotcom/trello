@@ -62,6 +62,24 @@ export interface BoardBackground {
 
 export type BoardVisibility = 'private' | 'workspace' | 'public';
 
+/**
+ * Rôle d'une personne sur un tableau (SPEC §5.7).
+ * - `admin` : tout (réglages, membres et rôles, fermeture / suppression) ;
+ * - `member` : listes, cartes, commentaires ;
+ * - `observer` : lecture seule + commentaires + suivi.
+ */
+export type BoardRole = 'admin' | 'member' | 'observer';
+export const BOARD_ROLES = ['admin', 'member', 'observer'] as const satisfies readonly BoardRole[];
+
+/**
+ * Permissions vérifiées par `can(boardId, permission)` (store) :
+ * - `board.admin` : réglages du tableau, membres et rôles, fermer / rouvrir / supprimer ;
+ * - `board.edit` : listes, étiquettes, champs personnalisés ;
+ * - `card.edit` : tout le contenu des cartes ;
+ * - `comment` : commenter et suivre une carte.
+ */
+export type Permission = 'board.admin' | 'board.edit' | 'card.edit' | 'comment';
+
 export type CustomFieldType = 'text' | 'number' | 'date' | 'checkbox' | 'list';
 
 export interface CustomFieldOption {
@@ -96,7 +114,14 @@ export interface Board {
   updatedAt: ISO;
   labels: Label[];
   customFields: CustomFieldDef[];
+  /**
+   * Rôle de chaque membre. Source de vérité des droits ; le créateur est `admin` et il reste
+   * toujours au moins un admin. Ne se modifie que par `actions.setMemberRole` / `removeMember`.
+   */
+  roles: Record<MemberId, BoardRole>;
+  /** Dérivé de `roles` (ses clés), maintenu par le store : pratique pour afficher les avatars. */
   memberIds: MemberId[];
+  /** Créateur du tableau (information ; les droits viennent de `roles`). */
   ownerId: MemberId;
 }
 

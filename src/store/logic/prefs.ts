@@ -1,5 +1,5 @@
 import type { Ctx, Data } from '../state';
-import { cardsOf, insertPosition } from './helpers';
+import { allowList, cardsOf, insertPosition } from './helpers';
 import { makeCard } from '@/lib/factories';
 import { newId } from '@/lib/ids';
 import type { BoardViewKind, ID, InboxItem, PlannerPrefs, ThemePref } from '@/types';
@@ -75,6 +75,7 @@ export function removeInboxItem(d: Data, _ctx: Ctx, itemId: ID): void {
 
 /** Transforme une note de la boîte de réception en carte, en bas (ou à `index`) de la liste. */
 export function moveInboxItemToList(d: Data, ctx: Ctx, itemId: ID, listId: ID, index?: number): ID | null {
+  if (!allowList(d, ctx, listId, 'card.edit')) return null;
   const item = d.prefs.inbox.items.find((i) => i.id === itemId);
   const list = d.lists[listId];
   if (!item || !list) return null;

@@ -1,9 +1,10 @@
 import type { Ctx, Data } from '../state';
-import { cardsOfBoard, log, touchBoard } from './helpers';
+import { allow, cardsOfBoard, deny, log, touchBoard } from './helpers';
 import { visitBoard } from './prefs';
 import { remapBundle } from '@/lib/bundle';
 import { makeBoard } from '@/lib/factories';
-import { newId } from '@/lib/ids';
+import { isSafeKey, newId } from '@/lib/ids';
+import { canViewBoard, countAdmins, roleOf } from '@/lib/permissions';
 import { getTemplate } from '@/lib/templates';
 import type {
   Board,
@@ -19,6 +20,7 @@ import type {
   LabelShade,
   MemberId,
 } from '@/types';
+import type { BoardRole } from '@/types';
 
 export interface CreateBoardInput {
   title: string;
@@ -56,6 +58,10 @@ export function insertBundle(d: Data, _ctx: Ctx, bundle: BoardBundle): ID {
 export function createBoard(d: Data, ctx: Ctx, input: CreateBoardInput): ID | null {
   const title = input.title.trim();
   if (!title) return null;
+  if (!ctx.me) {
+    deny(ctx, NO_IDENTITY);
+    return null;
+  }
   const template = input.templateId ? getTemplate(input.templateId) : undefined;
   let id: ID;
   if (template) {
@@ -79,7 +85,11 @@ export function createBoard(d: Data, ctx: Ctx, input: CreateBoardInput): ID | nu
   return id;
 }
 
-export function importBundle(d: Data, ctx: Ctx, bundle: BoardBundle): ID {
+export function importBundle(d: Data, ctx: Ctx, bundle: BoardBundle): ID | null {
+  if (!ctx.me) {
+    deny(ctx, NO_IDENTITY);
+    return null;
+  }
   const id = insertBundle(d, ctx, bundle);
   log(d, ctx, id, 'board.import', { title: bundle.board.title });
   visitBoard(d, ctx, id);
@@ -89,6 +99,7 @@ export function importBundle(d: Data, ctx: Ctx, bundle: BoardBundle): ID {
 export type BoardPatch = Partial<Pick<Board, 'title' | 'description' | 'background' | 'visibility'>>;
 
 export function updateBoard(d: Data, ctx: Ctx, boardId: ID, patch: BoardPatch): void {
+  if (!allow(d, ctx, boardId, 'board.admin')) return;
   const board = d.boards[boardId];
   if (!board) return;
   if (patch.title !== undefined) {
@@ -105,6 +116,7 @@ export function updateBoard(d: Data, ctx: Ctx, boardId: ID, patch: BoardPatch): 
 }
 
 export function setBoardClosed(d: Data, ctx: Ctx, boardId: ID, closed: boolean): void {
+  if (!allow(d, ctx, boardId, 'board.admin')) return;
   const board = d.boards[boardId];
   if (!board || board.closed === closed) return;
   board.closed = closed;
@@ -113,8 +125,8 @@ export function setBoardClosed(d: Data, ctx: Ctx, boardId: ID, closed: boolean):
 }
 
 /** Suppression définitive : tableau, listes, cartes, fichiers, activité, et liens entrants. */
-export function deleteBoard(d: Data, _ctx: Ctx, boardId: ID): void {
-  if (!d.boards[boardId]) return;
+export function deleteBoard(d: Data, ctx: Ctx, boardId: ID): void {
+  if (!allow(d, ctx, boardId, 'board.admin')) return;
   const removed = new Set<ID>();
   for (const card of cardsOfBoard(d, boardId)) {
     removed.add(card.id);
@@ -157,6 +169,10 @@ export function collectBundle(d: Data, boardId: ID): BoardBundle | null {
 export function copyBoard(d: Data, ctx: Ctx, boardId: ID, options: { title?: string; keepCards?: boolean } = {}): ID | null {
   const source = collectBundle(d, boardId);
   if (!source) return null;
+  if (!ctx.me || !canViewBoard(source.board, ctx.me)) {
+    deny(ctx, ctx.me ? 'Vous n’avez pas accès à ce tableau.' : NO_IDENTITY);
+    return null;
+  }
   const copy = remapBundle(source, {
     ownerId: ctx.me,
     title: options.title?.trim() || `${source.board.title} (copie)`,
@@ -168,18 +184,54 @@ export function copyBoard(d: Data, ctx: Ctx, boardId: ID, options: { title?: str
   return id;
 }
 
-export function setBoardMember(d: Data, ctx: Ctx, boardId: ID, memberId: MemberId, member: boolean): void {
+export type MemberChangeResult = { ok: true } | { ok: false; reason: 'missing' | 'forbidden' | 'last_admin' };
+
+const NO_IDENTITY = 'Vous devez être identifié pour faire cela.';
+const LAST_ADMIN = 'Au moins un administrateur doit rester sur le tableau.';
+
+function syncMembers(board: Board): void {
+  board.memberIds = Object.keys(board.roles);
+}
+
+/**
+ * Invite une personne (si elle n'est pas membre) ou change son rôle. Réservé aux admins.
+ * Refusé si cela retirait le dernier administrateur.
+ */
+export function setMemberRole(d: Data, ctx: Ctx, boardId: ID, memberId: MemberId, role: BoardRole): MemberChangeResult {
   const board = d.boards[boardId];
-  if (!board || !memberId) return;
-  const has = board.memberIds.includes(memberId);
-  if (member && !has) board.memberIds.push(memberId);
-  if (!member && has && memberId !== board.ownerId) {
-    board.memberIds = board.memberIds.filter((id) => id !== memberId);
-    for (const card of cardsOfBoard(d, boardId)) {
-      if (card.memberIds.includes(memberId)) card.memberIds = card.memberIds.filter((id) => id !== memberId);
-    }
+  if (!board || !isSafeKey(memberId)) return { ok: false, reason: 'missing' };
+  if (!allow(d, ctx, boardId, 'board.admin')) return { ok: false, reason: 'forbidden' };
+  if (roleOf(board, memberId) === 'admin' && role !== 'admin' && countAdmins(board) <= 1) {
+    deny(ctx, LAST_ADMIN);
+    return { ok: false, reason: 'last_admin' };
+  }
+  board.roles[memberId] = role;
+  syncMembers(board);
+  board.updatedAt = ctx.now;
+  return { ok: true };
+}
+
+/**
+ * Retire une personne du tableau (et de ses cartes). Réservé aux admins ; chacun peut aussi se
+ * retirer soi-même (quitter le tableau). Refusé si cela retirait le dernier administrateur.
+ */
+export function removeMember(d: Data, ctx: Ctx, boardId: ID, memberId: MemberId): MemberChangeResult {
+  const board = d.boards[boardId];
+  const role = board ? roleOf(board, memberId) : undefined;
+  if (!board || role === undefined) return { ok: false, reason: 'missing' };
+  if (memberId !== ctx.me && !allow(d, ctx, boardId, 'board.admin')) return { ok: false, reason: 'forbidden' };
+  if (role === 'admin' && countAdmins(board) <= 1) {
+    deny(ctx, LAST_ADMIN);
+    return { ok: false, reason: 'last_admin' };
+  }
+  delete board.roles[memberId];
+  syncMembers(board);
+  for (const card of cardsOfBoard(d, boardId)) {
+    if (card.memberIds.includes(memberId)) card.memberIds = card.memberIds.filter((id) => id !== memberId);
+    if (card.watchers.includes(memberId)) card.watchers = card.watchers.filter((id) => id !== memberId);
   }
   board.updatedAt = ctx.now;
+  return { ok: true };
 }
 
 // ------------------------------------------------------------------------------- étiquettes
@@ -190,6 +242,7 @@ export function createLabel(
   boardId: ID,
   input: { name: string; color: LabelColor; shade?: LabelShade },
 ): ID | null {
+  if (!allow(d, ctx, boardId, 'board.edit')) return null;
   const board = d.boards[boardId];
   if (!board) return null;
   const label: Label = { id: newId(), name: input.name.trim(), color: input.color, shade: input.shade ?? 'base' };
@@ -199,6 +252,7 @@ export function createLabel(
 }
 
 export function updateLabel(d: Data, ctx: Ctx, boardId: ID, labelId: ID, patch: Partial<Omit<Label, 'id'>>): void {
+  if (!allow(d, ctx, boardId, 'board.edit')) return;
   const label = d.boards[boardId]?.labels.find((l) => l.id === labelId);
   if (!label) return;
   if (patch.name !== undefined) label.name = patch.name.trim();
@@ -208,6 +262,7 @@ export function updateLabel(d: Data, ctx: Ctx, boardId: ID, labelId: ID, patch: 
 }
 
 export function deleteLabel(d: Data, ctx: Ctx, boardId: ID, labelId: ID): void {
+  if (!allow(d, ctx, boardId, 'board.edit')) return;
   const board = d.boards[boardId];
   if (!board) return;
   board.labels = board.labels.filter((l) => l.id !== labelId);
@@ -228,6 +283,7 @@ export interface CustomFieldInput {
 }
 
 export function createCustomField(d: Data, ctx: Ctx, boardId: ID, input: CustomFieldInput): ID | null {
+  if (!allow(d, ctx, boardId, 'board.edit')) return null;
   const board = d.boards[boardId];
   const name = input.name.trim();
   if (!board || !name) return null;
@@ -248,6 +304,7 @@ export interface CustomFieldPatch {
 }
 
 export function updateCustomField(d: Data, ctx: Ctx, boardId: ID, fieldId: ID, patch: CustomFieldPatch): void {
+  if (!allow(d, ctx, boardId, 'board.edit')) return;
   const def = d.boards[boardId]?.customFields.find((f) => f.id === fieldId);
   if (!def) return;
   if (patch.name?.trim()) def.name = patch.name.trim();
@@ -264,6 +321,7 @@ export function updateCustomField(d: Data, ctx: Ctx, boardId: ID, fieldId: ID, p
 }
 
 export function deleteCustomField(d: Data, ctx: Ctx, boardId: ID, fieldId: ID): void {
+  if (!allow(d, ctx, boardId, 'board.edit')) return;
   const board = d.boards[boardId];
   if (!board) return;
   board.customFields = board.customFields.filter((f) => f.id !== fieldId);
@@ -274,6 +332,7 @@ export function deleteCustomField(d: Data, ctx: Ctx, boardId: ID, fieldId: ID): 
 }
 
 export function moveCustomField(d: Data, ctx: Ctx, boardId: ID, fieldId: ID, toIndex: number): void {
+  if (!allow(d, ctx, boardId, 'board.edit')) return;
   const board = d.boards[boardId];
   if (!board) return;
   const from = board.customFields.findIndex((f) => f.id === fieldId);

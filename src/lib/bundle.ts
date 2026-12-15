@@ -92,7 +92,9 @@ export function remapBundle(source: BoardBundle, options: RemapOptions): BoardBu
     createdAt: now,
     updatedAt: now,
     ownerId: options.ownerId,
-    memberIds: keepPeople ? [...new Set([options.ownerId, ...source.board.memberIds])] : [options.ownerId],
+    // Celui qui copie ou importe devient administrateur du nouveau tableau.
+    roles: keepPeople ? { ...source.board.roles, [options.ownerId]: 'admin' } : { [options.ownerId]: 'admin' },
+    memberIds: keepPeople ? [...new Set([...Object.keys(source.board.roles), options.ownerId])] : [options.ownerId],
     labels: source.board.labels.map((l) => ({ ...l, id: remap(l.id) })),
     customFields: source.board.customFields.map((f) => ({
       ...f,

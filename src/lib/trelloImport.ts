@@ -174,7 +174,11 @@ export function importTrelloBoard(raw: unknown, context: ImportContext): BoardBu
     ownerId: context.ownerId,
     labels,
     customFields: [...fields.values()].map((f) => f.def),
-    memberIds: keepPeople ? [context.ownerId, ...people.map((p) => p.id)] : [context.ownerId],
+    roles: {
+      ...(keepPeople ? Object.fromEntries(people.map((p) => [p.id, 'member' as const])) : {}),
+      [context.ownerId]: 'admin',
+    },
+    memberIds: keepPeople ? [...people.map((p) => p.id), context.ownerId] : [context.ownerId],
   });
 
   const listIds = new Map<string, string>();
