@@ -79,11 +79,26 @@ export type CalendarErrorCode =
 
 export class CalendarError extends Error {
   readonly code: CalendarErrorCode;
-  constructor(code: CalendarErrorCode, message: string) {
+  /** `true` : une nouvelle tentative automatique (lecture seulement) peut réussir. */
+  readonly retryable: boolean;
+  constructor(code: CalendarErrorCode, message: string, retryable = false) {
     super(message);
     this.name = 'CalendarError';
     this.code = code;
+    this.retryable = retryable;
   }
+}
+
+/** Livraison d'un abonnement aux événements (`watchEvents`). */
+export interface CalendarEventsUpdate {
+  /** Derniers événements connus (conservés lors d'une erreur passagère, retirés sur un refus). */
+  events: CalendarEvent[];
+  /** Date (ms) à laquelle ces données ont été produites par le serveur : fraîcheur affichée. */
+  storedAt: number;
+  /** Une actualisation est déjà en cours : une livraison plus récente suivra. */
+  revalidating?: boolean;
+  /** Échec de la dernière actualisation. */
+  error?: CalendarError;
 }
 
 /**
@@ -105,6 +120,11 @@ export interface CalendarAdapter {
   createEvent(input: CalendarEventInput): Promise<CalendarEvent>;
   updateEvent(calendarId: string, eventId: string, patch: CalendarEventPatch): Promise<CalendarEvent>;
   deleteEvent(calendarId: string, eventId: string): Promise<void>;
+  /**
+   * Facultatif : abonnement d'affichage (données gardées à jour par l'adaptateur, cache rejoué
+   * puis actualisé). Absent = l'interface appelle `listEvents` elle-même.
+   */
+  watchEvents?(range: CalendarRange, listener: (update: CalendarEventsUpdate) => void): () => void;
 }
 
 const CARD_MARKER = /Flowboard\s*:\s*#c-([A-Za-z0-9]{12})/;

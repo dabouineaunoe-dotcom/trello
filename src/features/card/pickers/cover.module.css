@@ -1,0 +1,118 @@
+.colors {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: var(--space-2);
+}
+
+.images {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: var(--space-2);
+}
+
+.image {
+  position: relative;
+  aspect-ratio: 16 / 10;
+  overflow: hidden;
+  border-radius: var(--radius-md);
+  background: var(--surface-muted);
+  box-shadow: inset 0 0 0 1px var(--border);
+  transition: transform var(--dur-fast) var(--ease-spring);
+}
+
+.image img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.image:hover:not(:disabled) {
+  transform: scale(1.04);
+}
+
+.imageSelected {
+  box-shadow:
+    0 0 0 2px var(--surface-raised),
+    0 0 0 4px var(--accent);
+}
+
+.sizeTile {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: var(--space-1);
+  padding: var(--space-2);
+  border-radius: var(--radius-md);
+  border: 1px solid var(--border);
+  background: var(--surface);
+  color: var(--text-secondary);
+  transition: border-color var(--dur-fast) var(--ease-out);
+}
+
+.sizeTile:hover:not(:disabled) {
+  border-color: var(--border-strong);
+}
+
+.sizeTile:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+
+.sizeSelected {
+  border-color: var(--accent);
+  box-shadow: 0 0 0 1px var(--accent);
+  color: var(--text);
+}
+
+.sizePreview {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  height: 52px;
+  overflow: hidden;
+  padding-bottom: 6px;
+  border-radius: var(--radius-sm);
+  background: var(--card-bg);
+  box-shadow: var(--shadow-card);
+}
+
+.sizeBand {
+  flex: none;
+  height: 20px;
+  background: var(--accent);
+}
+
+.sizeLine {
+  height: 5px;
+  margin: 0 var(--space-2);
+  border-radius: var(--radius-pill);
+  background: var(--border-strong);
+}
+
+.sizeShort {
+  width: 45%;
+}
+
+.sizeFull {
+  position: relative;
+  justify-content: flex-end;
+  background: var(--accent);
+}
+
+.sizeFull .sizeBand {
+  display: none;
+}
+
+.sizeFull .sizeLine {
+  background: var(--on-accent);
+}
+
+.sizeLabel {
+  font-size: var(--text-xs);
+  font-weight: var(--weight-semibold);
+  text-align: center;
+}
+
+.hiddenInput {
+  display: none;
+}

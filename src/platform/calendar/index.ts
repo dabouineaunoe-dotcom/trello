@@ -1,6 +1,6 @@
 import { createArtifactCalendar } from './artifactCalendar';
 import { createMockCalendar } from './mock';
-import { createStandaloneCalendar } from './standaloneCalendar';
+import { createStandaloneCalendar, type GoogleProfile } from './standaloneCalendar';
 import type { CalendarAdapter } from './types';
 import type { PlatformKind } from '../types';
 
@@ -16,7 +16,21 @@ function wantsMock(): boolean {
 
 export function createCalendar(kind: PlatformKind): CalendarAdapter {
   if (wantsMock()) return createMockCalendar();
-  return kind === 'artifact' ? createArtifactCalendar() : createStandaloneCalendar();
+  return kind === 'artifact' ? createArtifactCalendar() : createStandaloneCalendar({ onProfile: adoptGoogleProfile });
+}
+
+/** Après connexion Google (autonome) : le profil local « Moi » prend le nom et la photo du compte. */
+function adoptGoogleProfile(profile: GoogleProfile): void {
+  // Import différé : la plateforme importe ce module (dépendance circulaire évitée).
+  void import('../index')
+    .then(async ({ getPlatform, isPlatformReady }) => {
+      if (!isPlatformReady()) return;
+      const { identity } = getPlatform();
+      const me = await identity.me();
+      if (!me.id || !identity.local) return;
+      identity.local.update(me.id, { ...(profile.name ? { name: profile.name } : {}), ...(profile.picture ? { avatarUrl: profile.picture } : {}) });
+    })
+    .catch(() => undefined);
 }
 
 export * from './types';

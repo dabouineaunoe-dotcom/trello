@@ -1,0 +1,114 @@
+/* Menu du tableau : panneau latéral (DESIGN § 5 : surfaces opaques sur le fond). */
+.panel {
+  position: absolute;
+  z-index: var(--z-drawer);
+  top: 0;
+  right: 0;
+  bottom: 0;
+  display: flex;
+  flex-direction: column;
+  width: min(360px, 100%);
+  background: var(--surface-raised);
+  color: var(--text);
+  box-shadow: var(--shadow-modal);
+  border-left: 1px solid var(--border);
+  animation: slide-in var(--dur-slow) var(--ease-out);
+}
+
+@keyframes slide-in {
+  from {
+    transform: translateX(24px);
+    opacity: 0;
+  }
+}
+
+.header {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  flex: none;
+  min-height: 52px;
+  padding: var(--space-2) var(--space-3) var(--space-2) var(--space-4);
+  border-bottom: 1px solid var(--border);
+}
+
+.back {
+  margin-left: calc(-1 * var(--space-2));
+}
+
+.title {
+  flex: 1;
+  min-width: 0;
+  font-size: var(--text-lg);
+  font-weight: var(--weight-bold);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.title:focus {
+  outline: none;
+}
+
+.body {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  padding: var(--space-3) var(--space-4) var(--space-6);
+  overscroll-behavior: contain;
+}
+
+.nav {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.nav + .nav {
+  margin-top: var(--space-3);
+  padding-top: var(--space-3);
+  border-top: 1px solid var(--border);
+}
+
+.navItem,
+.navDanger {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  width: 100%;
+  min-height: var(--control-lg);
+  padding: 0 var(--space-3);
+  border-radius: var(--radius-md);
+  color: var(--text);
+  font-size: var(--text-md);
+  font-weight: var(--weight-medium);
+  text-align: left;
+  transition: background-color var(--dur-fast) var(--ease-out);
+}
+
+.navItem:hover,
+.navDanger:hover {
+  background: var(--surface-hover);
+}
+
+.navItem svg,
+.navDanger svg {
+  flex: none;
+  width: 18px;
+  height: 18px;
+  color: var(--text-muted);
+}
+
+.navDanger,
+.navDanger svg {
+  color: var(--danger-text);
+}
+
+@media (max-width: 639.98px) {
+  .panel {
+    position: fixed;
+    z-index: var(--z-overlay);
+    width: 100%;
+    border-left: 0;
+  }
+}

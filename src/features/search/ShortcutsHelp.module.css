@@ -20,3 +20,22 @@
 .row dd {
   flex: none;
 }
+
+.groups {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-5);
+}
+
+.groupTitle {
+  margin-bottom: var(--space-1);
+  color: var(--text-muted);
+  font-family: var(--font-body);
+  font-size: var(--text-xs);
+  font-weight: var(--weight-semibold);
+}
+
+.keys {
+  display: inline-flex;
+  gap: var(--space-1);
+}

@@ -1,0 +1,39 @@
+.archived,
+.template {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2) var(--space-3);
+  margin-bottom: var(--space-4);
+  padding: var(--space-2) var(--space-3);
+  border-radius: var(--radius-md);
+  font-size: var(--text-sm);
+  font-weight: var(--weight-medium);
+}
+
+.archived {
+  background: var(--warning-soft);
+  color: var(--warning-text);
+}
+
+.template {
+  background: var(--info-soft);
+  color: var(--info-text);
+}
+
+.archived > svg,
+.template > svg {
+  flex: none;
+  width: 18px;
+  height: 18px;
+}
+
+.text {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+
+.actions {
+  display: flex;
+  gap: var(--space-2);
+}

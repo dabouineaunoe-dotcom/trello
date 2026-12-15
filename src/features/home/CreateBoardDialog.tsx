@@ -1,7 +1,15 @@
 import { useState, type FormEvent } from 'react';
+import { BackgroundPicker } from './BackgroundPicker';
+import { BoardPreview } from './BoardPreview';
+import styles from './CreateBoardDialog.module.css';
+import { TemplatePicker } from './TemplatePicker';
 import { navigate } from '@/app/router';
+import { VISIBILITY, VISIBILITY_ORDER } from '@/features/board/header/visibility';
+import { DEFAULT_BACKGROUND } from '@/lib/backgrounds';
+import { getTemplate } from '@/lib/templates';
 import { actions } from '@/store';
-import { Button, Input, Modal } from '@/ui';
+import type { BoardBackground, BoardVisibility } from '@/types';
+import { Button, Input, Modal, Select } from '@/ui';
 
 export interface CreateBoardDialogProps {
   open: boolean;
@@ -9,8 +17,8 @@ export interface CreateBoardDialogProps {
 }
 
 /**
- * RENDU PROVISOIRE (équipe Tableau) — création de tableau, montée par l'AppShell et ouverte par
- * `appUi.openCreateBoard()`. À enrichir : fond, visibilité, aperçu en direct, modèles, import.
+ * Création d'un tableau (SPEC §5.1), montée par l'AppShell et ouverte par
+ * `appUi.openCreateBoard()` : titre, point de départ (modèle), fond, visibilité, aperçu en direct.
  */
 export function CreateBoardDialog({ open, onClose }: CreateBoardDialogProps) {
   return open ? <CreateBoardForm onClose={onClose} /> : null;
@@ -19,7 +27,17 @@ export function CreateBoardDialog({ open, onClose }: CreateBoardDialogProps) {
 function CreateBoardForm({ onClose }: { onClose: () => void }) {
   const [title, setTitle] = useState('');
   const [error, setError] = useState('');
+  const [templateId, setTemplateId] = useState('');
+  const [background, setBackground] = useState<BoardBackground>(DEFAULT_BACKGROUND);
+  const [touchedBackground, setTouchedBackground] = useState(false);
+  const [visibility, setVisibility] = useState<BoardVisibility>('private');
   const formId = 'create-board-form';
+
+  const chooseTemplate = (id: string) => {
+    setTemplateId(id);
+    const template = getTemplate(id);
+    if (template && !touchedBackground) setBackground(template.background);
+  };
 
   const submit = (event: FormEvent) => {
     event.preventDefault();
@@ -27,7 +45,7 @@ function CreateBoardForm({ onClose }: { onClose: () => void }) {
       setError('Donnez un titre à votre tableau.');
       return;
     }
-    const id = actions.createBoard({ title });
+    const id = actions.createBoard({ title, background, visibility, ...(templateId ? { templateId } : {}) });
     if (id) {
       onClose();
       navigate({ name: 'board', boardId: id });
@@ -39,7 +57,9 @@ function CreateBoardForm({ onClose }: { onClose: () => void }) {
       open
       onClose={onClose}
       title="Créer un tableau"
-      size="sm"
+      size="md"
+      align="top"
+      closeOnBackdrop={false}
       footer={
         <>
           <Button variant="ghost" onClick={onClose}>
@@ -51,7 +71,8 @@ function CreateBoardForm({ onClose }: { onClose: () => void }) {
         </>
       }
     >
-      <form id={formId} onSubmit={submit} noValidate>
+      <form id={formId} className={styles.form} onSubmit={submit} noValidate>
+        <BoardPreview title={title} background={background} templateId={templateId} />
         <Input
           data-autofocus
           label="Titre du tableau"
@@ -65,6 +86,25 @@ function CreateBoardForm({ onClose }: { onClose: () => void }) {
             setTitle(e.target.value);
             if (error) setError('');
           }}
+        />
+        <TemplatePicker value={templateId} onChange={chooseTemplate} />
+        <fieldset className={styles.fieldset}>
+          <legend className={styles.legend}>Fond</legend>
+          <BackgroundPicker
+            compact
+            value={background}
+            onChange={(bg) => {
+              setBackground(bg);
+              setTouchedBackground(true);
+            }}
+          />
+        </fieldset>
+        <Select
+          label="Visibilité"
+          hint={VISIBILITY[visibility].description}
+          value={visibility}
+          onChange={(e) => setVisibility(e.target.value as BoardVisibility)}
+          options={VISIBILITY_ORDER.map((v) => ({ value: v, label: VISIBILITY[v].label }))}
         />
       </form>
     </Modal>

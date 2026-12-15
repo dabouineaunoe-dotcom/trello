@@ -1,51 +1,49 @@
 .page {
+  position: relative;
   flex: 1;
   display: flex;
   flex-direction: column;
   min-height: 0;
+  min-width: 0;
   color: var(--on-glass);
 }
 
-/* En-tête de tableau : 52 px, posé directement sur le fond. */
-.header {
+.view {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  min-width: 0;
+}
+
+.notice {
   display: flex;
   align-items: center;
   gap: var(--space-2);
   flex: none;
-  min-height: 52px;
-  padding: var(--space-2) var(--space-4) 0;
+  margin: var(--space-2) var(--space-4) 0;
+  padding: var(--space-2) var(--space-3);
+  border-radius: var(--radius-lg);
+  background: var(--glass);
+  box-shadow: inset 0 0 0 1px var(--glass-border);
+  backdrop-filter: var(--glass-blur);
+  color: var(--on-glass);
+  font-size: var(--text-sm);
 }
 
-.title {
-  min-width: 0;
-  padding: 4px 8px;
-  font-size: var(--text-xl);
-  font-weight: var(--weight-extrabold);
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-  text-shadow: 0 1px 2px rgba(10, 8, 40, 0.25);
+.notice > svg {
+  flex: none;
+  width: 16px;
+  height: 16px;
 }
 
-.spacer {
+.noticeText {
   flex: 1;
-}
-
-.starOn {
-  fill: #ffd25e;
-  color: #ffd25e;
+  min-width: 0;
 }
 
 @media (max-width: 639.98px) {
-  .header {
-    flex-wrap: wrap;
-    padding: var(--space-2) var(--space-3) 0;
-  }
-  .title {
-    flex: 1 1 calc(100% - 56px);
-    font-size: var(--text-lg);
-  }
-  .spacer {
-    display: none;
+  .notice {
+    margin: var(--space-2) var(--space-3) 0;
   }
 }

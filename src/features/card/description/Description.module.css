@@ -1,0 +1,31 @@
+.empty,
+.emptyStatic {
+  display: block;
+  width: 100%;
+  min-height: 56px;
+  padding: var(--space-3) var(--space-4);
+  border-radius: var(--radius-md);
+  background: var(--surface-muted);
+  color: var(--text-muted);
+  text-align: left;
+}
+
+.empty {
+  transition: background-color var(--dur-fast) var(--ease-out);
+}
+
+.empty:hover {
+  background: var(--surface-hover);
+  color: var(--text-secondary);
+}
+
+.draft {
+  margin-top: var(--space-2);
+  font-size: var(--text-xs);
+  color: var(--warning-text);
+}
+
+.draftLink {
+  font-weight: var(--weight-semibold);
+  text-decoration: underline;
+}

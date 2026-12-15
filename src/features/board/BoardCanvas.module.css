@@ -1,0 +1,28 @@
+/* Zone des listes — DESIGN § 7.1. */
+.canvas {
+  flex: 1 1 auto;
+  display: flex;
+  align-items: flex-start;
+  gap: var(--space-3);
+  min-height: 0;
+  padding: var(--space-3) var(--space-4) var(--space-4);
+  overflow-x: auto;
+  overflow-y: hidden;
+  scroll-padding-inline: var(--space-4);
+}
+
+/* Garde une marge à droite de la dernière tuile (le padding droit d'un flex défilant est ignoré). */
+.endSpacer {
+  flex: none;
+  width: 1px;
+  height: 1px;
+}
+
+@media (max-width: 639.98px) {
+  .canvas {
+    gap: var(--space-2);
+    padding: var(--space-2) var(--space-3) var(--space-3);
+    scroll-snap-type: x mandatory;
+    scroll-padding-inline: 7vw;
+  }
+}

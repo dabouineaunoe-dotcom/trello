@@ -1,0 +1,66 @@
+import { Plus, X } from 'lucide-react';
+import { useState } from 'react';
+import styles from './Checklists.module.css';
+import { useDraft } from '../lib/drafts';
+import { actions } from '@/store';
+import { Button, IconButton, Textarea } from '@/ui';
+
+/**
+ * Ajout rapide d'items (DESIGN § 4.3) : Entrée ajoute et garde le formulaire ouvert, Échap
+ * ferme ; le brouillon survit à une perte de focus. Coller plusieurs lignes ajoute un item par ligne.
+ */
+export function AddItemForm({ cardId, checklistId }: { cardId: string; checklistId: string }) {
+  const [open, setOpen] = useState(false);
+  const [draft, setDraft] = useDraft(`${cardId}:item:${checklistId}`);
+  const text = draft ?? '';
+
+  const add = () => {
+    const lines = text.split('\n').map((l) => l.trim()).filter(Boolean);
+    for (const line of lines) actions.addCheckItem(cardId, checklistId, line);
+    setDraft(undefined);
+  };
+
+  if (!open) {
+    return (
+      <Button size="sm" variant="subtle" iconLeft={<Plus />} onClick={() => setOpen(true)} className={styles.addItem}>
+        Ajouter un élément
+      </Button>
+    );
+  }
+
+  return (
+    <form
+      className={styles.addForm}
+      onSubmit={(e) => {
+        e.preventDefault();
+        add();
+      }}
+    >
+      <Textarea
+        value={text}
+        onChange={(e) => setDraft(e.target.value || undefined)}
+        minRows={2}
+        maxRows={8}
+        placeholder="Ajouter un élément…"
+        aria-label="Nouvel élément"
+        autoFocus
+        onKeyDown={(e) => {
+          if (e.key === 'Enter' && !e.shiftKey && !e.nativeEvent.isComposing) {
+            e.preventDefault();
+            add();
+          } else if (e.key === 'Escape') {
+            e.preventDefault();
+            e.stopPropagation();
+            setOpen(false);
+          }
+        }}
+      />
+      <div className={styles.formRow}>
+        <Button type="submit" size="sm" variant="primary" disabled={!text.trim()}>
+          Ajouter
+        </Button>
+        <IconButton size="sm" label="Fermer" icon={<X />} onClick={() => setOpen(false)} />
+      </div>
+    </form>
+  );
+}

@@ -1,91 +1,55 @@
-import { AlignLeft, ArrowRight, Calendar, Copy, Image, Tag, Users } from 'lucide-react';
-import type { ReactNode } from 'react';
 import styles from './CardModal.module.css';
-import { CopyCardPicker } from './pickers/CopyCardPicker';
-import { CoverPicker } from './pickers/CoverPicker';
-import { DatesPicker } from './pickers/DatesPicker';
-import { LabelsPicker } from './pickers/LabelsPicker';
-import { MembersPicker } from './pickers/MembersPicker';
-import { MoveCardPicker } from './pickers/MoveCardPicker';
-import { actions, useCan, useCard, useList } from '@/store';
-import { Button, InlineEdit, Modal, Popover, usePopover } from '@/ui';
-
-type PickerComponent = (props: { cardId: string; onClose: () => void }) => ReactNode;
-
-const PICKERS: { id: string; label: string; icon: ReactNode; Picker: PickerComponent }[] = [
-  { id: 'labels', label: 'Étiquettes', icon: <Tag />, Picker: LabelsPicker },
-  { id: 'members', label: 'Membres', icon: <Users />, Picker: MembersPicker },
-  { id: 'dates', label: 'Dates', icon: <Calendar />, Picker: DatesPicker },
-  { id: 'cover', label: 'Couverture', icon: <Image />, Picker: CoverPicker },
-  { id: 'move', label: 'Déplacer', icon: <ArrowRight />, Picker: MoveCardPicker },
-  { id: 'copy', label: 'Copier', icon: <Copy />, Picker: CopyCardPicker },
-];
-
-function PickerButton({ cardId, label, icon, Picker }: { cardId: string; label: string; icon: ReactNode; Picker: PickerComponent }) {
-  const pop = usePopover();
-  return (
-    <>
-      <Button {...pop.triggerProps} variant="subtle" alignStart fullWidth iconLeft={icon} pressed={pop.open || undefined}>
-        {label}
-      </Button>
-      <Popover open={pop.open} onClose={pop.close} anchorRef={pop.anchorRef} title={label}>
-        <Picker cardId={cardId} onClose={pop.close} />
-      </Popover>
-    </>
-  );
-}
+import { ActivityFeed } from './activity/ActivityFeed';
+import { Attachments } from './attachments/Attachments';
+import { LinkedCards } from './attachments/LinkedCards';
+import { Checklists } from './checklists/Checklists';
+import { Description } from './description/Description';
+import { CardBanners } from './parts/CardBanners';
+import { CardCover } from './parts/CardCover';
+import { CardHeader } from './parts/CardHeader';
+import { CardMeta } from './parts/CardMeta';
+import { CardSidebar } from './parts/CardSidebar';
+import { CustomFields } from './parts/CustomFields';
+import { useCan, useCard } from '@/store';
+import { Modal } from '@/ui';
 
 /**
- * RENDU PROVISOIRE (équipe Carte) — fenêtre de carte : structure de référence (DESIGN.md § 7.3).
- * Montée par l'AppShell quand le hash vaut `#c-<id>` ; `onClose` revient au tableau.
+ * Fenêtre de carte (SPEC §5.3, DESIGN § 7.3). Montée par l'AppShell quand le hash vaut
+ * `#c-<id>` ; `onClose` revient au tableau. Droits (§5.7) : sans `card.edit` (observateur,
+ * page en lecture seule), la carte est en lecture seule, mais on peut commenter et suivre.
  */
 export function CardModal({ cardId, onClose }: { cardId: string; onClose: () => void }) {
   const card = useCard(cardId);
-  const list = useList(card?.listId);
   const canEdit = useCan(card?.boardId, 'card.edit');
+  const canComment = useCan(card?.boardId, 'comment');
   if (!card) return null;
 
   return (
     <Modal open onClose={onClose} ariaLabel={`Carte : ${card.title}`} size="lg" align="top" padded={false}>
-      <div className={styles.card}>
-        <header className={styles.header}>
-          <InlineEdit
-            value={card.title}
-            onSubmit={(title) => actions.updateCard(cardId, { title })}
-            ariaLabel="Titre de la carte"
-            multiline
-            headingLevel={2}
-            disabled={!canEdit}
-            className={styles.title}
-          />
-          <p className={styles.where}>
-            dans la liste <strong>{list?.title ?? '…'}</strong>
-          </p>
-        </header>
-
-        <div className={styles.columns}>
-          <div className={styles.main}>
-            <section className={styles.section}>
-              <h3 className={styles.sectionTitle}>
-                <AlignLeft aria-hidden />
-                Description
-              </h3>
-              {card.description ? (
-                <p className={styles.description}>{card.description}</p>
-              ) : (
-                <p className={styles.placeholder}>Aucune description pour l’instant.</p>
-              )}
-            </section>
-          </div>
-
-          <aside className={styles.side} aria-label="Actions de la carte">
-            <h3 className={styles.sideTitle}>Ajouter à la carte</h3>
-            <div className={styles.sideButtons}>
-              {PICKERS.map((p) => (
-                <PickerButton key={p.id} cardId={cardId} label={p.label} icon={p.icon} Picker={p.Picker} />
-              ))}
+      {/* Focus initial sur le corps de la carte (et non sur le premier bouton). */}
+      <div className={styles.focusRoot} tabIndex={-1} data-autofocus>
+        <CardCover card={card} canEdit={canEdit} />
+        <div className={styles.card}>
+          <CardBanners card={card} canEdit={canEdit} onDeleted={onClose} />
+          <CardHeader card={card} canEdit={canEdit} />
+          <div className={styles.layout}>
+            <div className={styles.content}>
+              <CardMeta card={card} canEdit={canEdit} />
+              <div className={styles.sections}>
+                <Description card={card} canEdit={canEdit} />
+                <CustomFields card={card} canEdit={canEdit} />
+                <Attachments card={card} canEdit={canEdit} />
+                <LinkedCards card={card} canEdit={canEdit} />
+                <Checklists card={card} canEdit={canEdit} />
+              </div>
             </div>
-          </aside>
+            <div className={styles.side}>
+              <CardSidebar card={card} canEdit={canEdit} canComment={canComment} />
+            </div>
+            <div className={styles.activity}>
+              <ActivityFeed card={card} canComment={canComment} />
+            </div>
+          </div>
         </div>
       </div>
     </Modal>

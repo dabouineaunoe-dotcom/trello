@@ -1,0 +1,243 @@
+/* Recto de carte — d'après la référence DESIGN § 7.2 (specimen.module.css). */
+.card {
+  --avatar-ring: var(--card-bg);
+  position: relative;
+  isolation: isolate;
+  display: block;
+  flex: none;
+  width: 100%;
+  border-radius: var(--radius-card);
+  background: var(--card-bg);
+  box-shadow:
+    0 0 0 1px var(--card-border),
+    var(--shadow-card);
+  color: var(--text);
+  text-align: left;
+  cursor: pointer;
+  touch-action: manipulation;
+  -webkit-touch-callout: none;
+  user-select: none;
+  transition:
+    box-shadow var(--dur-base) var(--ease-out),
+    transform var(--dur-base) var(--ease-out),
+    background-color var(--dur-fast) var(--ease-out);
+}
+
+.card:hover {
+  background: var(--card-bg-hover);
+  box-shadow:
+    0 0 0 1px var(--card-border),
+    var(--shadow-card-hover);
+  transform: translateY(-1px);
+}
+
+/* Le lien du titre porte le focus : l'anneau est dessiné sur toute la carte. */
+.card:has(.title:focus-visible) {
+  outline: 2px solid var(--focus-ring);
+  outline-offset: 1px;
+}
+
+.cover {
+  height: 36px;
+  border-radius: var(--radius-card) var(--radius-card) 0 0;
+}
+
+.coverImage {
+  display: block;
+  width: 100%;
+  height: auto;
+  max-height: 160px;
+  object-fit: cover;
+  border-radius: var(--radius-card) var(--radius-card) 0 0;
+  pointer-events: none;
+}
+
+.coverImageFull {
+  max-height: 200px;
+  border-radius: var(--radius-card);
+}
+
+.body {
+  padding: 10px var(--space-3);
+}
+
+.fullCard .body {
+  padding-block: var(--space-4);
+}
+
+.fullCard .title {
+  font-weight: var(--weight-semibold);
+}
+
+/* Couverture image pleine : le titre passe sur l'image. */
+.bodyOnImage {
+  position: absolute;
+  inset: auto 0 0;
+  padding-top: var(--space-8);
+  border-radius: 0 0 var(--radius-card) var(--radius-card);
+  background: linear-gradient(transparent, var(--scrim));
+  color: var(--on-glass);
+}
+
+.labels {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-1);
+  margin-bottom: 6px;
+}
+
+.labelsButton {
+  position: relative;
+  z-index: var(--z-sticky);
+  max-width: calc(100% - var(--space-6));
+  border-radius: var(--radius-xs);
+  text-align: left;
+}
+
+.titleRow {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--space-1);
+  min-width: 0;
+}
+
+.title {
+  flex: 1;
+  min-width: 0;
+  padding-right: var(--space-5);
+  color: inherit;
+  font-size: var(--text-md);
+  line-height: 1.4;
+  text-decoration: none;
+  overflow-wrap: anywhere;
+}
+
+.title:focus-visible {
+  outline: none;
+}
+
+.done .title {
+  color: var(--text-muted);
+}
+
+/* Case « terminée » : apparaît au survol / focus, reste visible une fois cochée. */
+.check {
+  position: relative;
+  z-index: var(--z-sticky);
+  display: inline-flex;
+  flex: none;
+  width: 0;
+  margin-top: 1px;
+  overflow: hidden;
+  opacity: 0;
+  transition:
+    width var(--dur-fast) var(--ease-out),
+    opacity var(--dur-fast) var(--ease-out);
+}
+
+.card:hover .check,
+.card:focus-within .check,
+.checkOn {
+  width: 20px;
+  overflow: visible;
+  opacity: 1;
+}
+
+.meta {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: var(--space-2);
+}
+
+.meta:has(> *) {
+  margin-top: var(--space-2);
+}
+
+.badges {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 2px var(--space-1);
+  min-width: 0;
+}
+
+.badges > * {
+  max-width: 100%;
+}
+
+.field {
+  min-width: 0;
+}
+
+.fieldText {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.avatars {
+  flex: none;
+  margin-left: auto;
+}
+
+/* Crayon d'édition rapide : au survol / focus (appui long sur mobile). */
+.quick {
+  position: absolute;
+  z-index: var(--z-sticky);
+  top: 6px;
+  right: 6px;
+  opacity: 0;
+  background: var(--card-bg-hover);
+  box-shadow: var(--shadow-xs);
+  transition: opacity var(--dur-fast) var(--ease-out);
+}
+
+.card:hover .quick,
+.card:focus-within .quick {
+  opacity: 1;
+}
+
+/* ---- glisser-déposer ---- */
+.overlay {
+  transform: rotate(3deg) scale(1.02);
+  box-shadow: var(--shadow-drag);
+  cursor: grabbing;
+  transition: none;
+}
+
+.overlay:hover {
+  transform: rotate(3deg) scale(1.02);
+  box-shadow: var(--shadow-drag);
+}
+
+.ghost,
+.ghost:hover {
+  background: var(--drop-zone);
+  box-shadow: inset 0 0 0 1.5px var(--drop-zone-border);
+  transform: none;
+}
+
+.ghost > * {
+  visibility: hidden;
+}
+
+@media (max-width: 639.98px) {
+  .quick {
+    display: none;
+  }
+  .body {
+    padding: var(--space-3);
+  }
+  .title {
+    padding-right: 0;
+  }
+}
+
+@media (hover: none) {
+  .card:hover {
+    transform: none;
+    box-shadow:
+      0 0 0 1px var(--card-border),
+      var(--shadow-card);
+  }
+}
