@@ -180,6 +180,12 @@
     top: var(--space-2);
     right: var(--space-2);
   }
+  /* Plein écran : le ✕ flotte au-dessus du contenu qui défile, on le détache nettement. */
+  .modal:not(.sm) .close::before {
+    box-shadow:
+      0 0 0 1px var(--border),
+      var(--shadow-card);
+  }
 
   /* Sans pied de page, c'est le corps qui dégage la barre d'accueil. */
   .body:last-child {
