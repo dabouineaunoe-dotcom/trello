@@ -25,7 +25,8 @@ let current: Platform | null = null;
 async function createArtifactPlatform(claude: ClaudeRuntime): Promise<Platform> {
   // `use()` se résout tard et peut valoir `null` : l'application est déjà affichée (écran de
   // chargement borné) pendant cette attente.
-  const [db, user, ui] = await Promise.all([claude.use('db'), claude.use('user'), claude.use('ui')]);
+  // `ui` ne retarde jamais le démarrage : il est résolu à part (voir `platformUi`).
+  const [db, user] = await Promise.all([claude.use('db'), claude.use('user')]);
   const local = new LocalStorageAdapter(getKeyValueStore());
   const userId = user ? await user.id() : null;
   return {
@@ -35,7 +36,6 @@ async function createArtifactPlatform(claude: ClaudeRuntime): Promise<Platform> 
     identity: new ArtifactIdentity(user),
     calendar: createCalendar('artifact'),
     limits: LIMITS.artifact,
-    ui,
   };
 }
 
@@ -47,7 +47,6 @@ function createStandalonePlatform(): Platform {
     identity: new LocalIdentity(kv),
     calendar: createCalendar('standalone'),
     limits: LIMITS.standalone,
-    ui: null,
   };
 }
 
@@ -57,6 +56,20 @@ export async function initPlatform(): Promise<Platform> {
   const claude = detectPlatform() === 'artifact' ? window.claude : undefined;
   current = claude ? await createArtifactPlatform(claude) : createStandalonePlatform();
   return current;
+}
+
+let uiPromise: Promise<ClaudeUi | null> | null = null;
+
+/**
+ * Capacité `ui` de l'artifact (boutons de la plateforme), résolue paresseusement et à part :
+ * `null` en autonome, si la capacité n'est pas déclarée, ou si elle ne répond pas.
+ */
+export function platformUi(): Promise<ClaudeUi | null> {
+  if (!uiPromise) {
+    const claude = detectPlatform() === 'artifact' ? window.claude : undefined;
+    uiPromise = claude ? claude.use('ui').catch(() => null) : Promise.resolve(null);
+  }
+  return uiPromise;
 }
 
 /** La plateforme initialisée. Lève une erreur avant la fin de `initPlatform` (bug d'appelant). */

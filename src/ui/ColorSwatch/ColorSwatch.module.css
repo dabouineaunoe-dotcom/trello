@@ -1,0 +1,73 @@
+.swatch {
+  --sw: 32px;
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex: none;
+  width: var(--sw);
+  height: var(--sw);
+  border-radius: var(--radius-md);
+  box-shadow: inset 0 0 0 1px rgba(10, 8, 40, 0.1);
+  transition:
+    transform var(--dur-fast) var(--ease-spring),
+    box-shadow var(--dur-fast) var(--ease-out);
+}
+
+.sm {
+  --sw: 24px;
+  border-radius: var(--radius-sm);
+}
+.lg {
+  --sw: 40px;
+}
+
+@media (max-width: 639.98px) {
+  .swatch:not(.wide) {
+    --sw: 40px;
+  }
+}
+
+.circle {
+  border-radius: 50%;
+}
+
+.wide {
+  width: 100%;
+  height: auto;
+  aspect-ratio: 16 / 10;
+  border-radius: var(--radius-md);
+}
+
+.swatch:hover:not(:disabled) {
+  transform: scale(1.06);
+}
+
+.swatch:active:not(:disabled) {
+  transform: scale(0.96);
+}
+
+.selected {
+  box-shadow:
+    0 0 0 2px var(--surface-raised),
+    0 0 0 4px var(--accent);
+}
+
+.swatch:focus-visible {
+  outline: 2px solid var(--focus-ring);
+  outline-offset: 3px;
+}
+
+.check {
+  width: 16px;
+  height: 16px;
+  stroke-width: 3;
+  filter: drop-shadow(0 1px 1px rgba(0, 0, 0, 0.25));
+  animation: pop var(--dur-base) var(--ease-spring);
+}
+
+@keyframes pop {
+  from {
+    transform: scale(0);
+  }
+}

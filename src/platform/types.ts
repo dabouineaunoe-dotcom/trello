@@ -118,6 +118,4 @@ export interface Platform {
   identity: IdentityAdapter;
   calendar: CalendarAdapter;
   limits: PlatformLimits;
-  /** Capacité `ui` de l'artifact (boutons Partager / Commenter de la plateforme), sinon `null`. */
-  ui: ClaudeUi | null;
 }

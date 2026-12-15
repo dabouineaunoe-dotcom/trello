@@ -34,6 +34,8 @@ export const BOARD_GRADIENTS: BackgroundPreset[] = [
   { key: 'steel', name: 'Acier', css: 'linear-gradient(140deg, #1c2333 0%, #36455f 55%, #5d7a94 100%)' },
 ];
 
+const FALLBACK_CSS = 'linear-gradient(135deg, #2b1f6b 0%, #5a3fd6 48%, #b455c9 100%)';
+
 export const DEFAULT_BACKGROUND: BoardBackground = { kind: 'gradient', value: 'aurora' };
 
 const BY_KEY = new Map<string, BackgroundPreset>(
@@ -53,7 +55,7 @@ export function backgroundCss(bg: BoardBackground | undefined): string {
     return `linear-gradient(rgba(12, 12, 30, 0.35), rgba(12, 12, 30, 0.35)), url("${bg.value}") center / cover no-repeat`;
   }
   const preset = bg ? BY_KEY.get(`${bg.kind}:${bg.value}`) : undefined;
-  return (preset ?? (BOARD_GRADIENTS[0] as BackgroundPreset)).css;
+  return preset?.css ?? FALLBACK_CSS;
 }
 
 /** Style en ligne pour une tuile ou la page d'un tableau. */

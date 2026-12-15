@@ -1,0 +1,120 @@
+.region {
+  position: fixed;
+  left: var(--space-4);
+  bottom: var(--space-4);
+  z-index: var(--z-toast);
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  width: min(400px, calc(100vw - var(--space-8)));
+  pointer-events: none;
+}
+
+.toast {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  min-height: 44px;
+  padding: 6px 6px 6px var(--space-4);
+  border-radius: var(--radius-lg);
+  background: #1c1a33;
+  color: #fff;
+  box-shadow:
+    0 0 0 1px rgba(255, 255, 255, 0.08),
+    0 14px 34px -10px rgba(10, 8, 40, 0.6);
+  font-size: var(--text-sm);
+  font-weight: var(--weight-medium);
+  pointer-events: auto;
+  animation: slide var(--dur-slow) var(--ease-out);
+}
+
+[data-theme='dark'] .toast {
+  background: #2d2b48;
+}
+
+@keyframes slide {
+  from {
+    opacity: 0;
+    transform: translateY(12px) scale(0.97);
+  }
+}
+
+.icon {
+  flex: none;
+  width: 18px;
+  height: 18px;
+  margin-left: -4px;
+}
+
+.success .icon {
+  color: #6fe0b0;
+}
+
+.error .icon {
+  color: #ff9c93;
+}
+
+.message {
+  flex: 1 1 auto;
+  min-width: 0;
+  padding-block: 6px;
+  line-height: var(--leading-snug);
+  overflow-wrap: anywhere;
+}
+
+.action {
+  flex: none;
+  height: 32px;
+  padding: 0 var(--space-3);
+  border-radius: var(--radius-md);
+  background: rgba(255, 255, 255, 0.14);
+  color: #cfc8ff;
+  font-size: var(--text-sm);
+  font-weight: var(--weight-bold);
+  transition: background-color var(--dur-fast) var(--ease-out);
+}
+
+.action:hover {
+  background: rgba(255, 255, 255, 0.24);
+  color: #fff;
+}
+
+.close {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex: none;
+  width: 32px;
+  height: 32px;
+  border-radius: var(--radius-md);
+  color: rgba(255, 255, 255, 0.7);
+}
+
+.close:hover {
+  background: rgba(255, 255, 255, 0.14);
+  color: #fff;
+}
+
+.close svg {
+  width: 16px;
+  height: 16px;
+}
+
+.action:focus-visible,
+.close:focus-visible {
+  outline-color: #fff;
+}
+
+@media (max-width: 639.98px) {
+  .region {
+    left: var(--space-3);
+    right: var(--space-3);
+    bottom: calc(var(--tabbar-h) + env(safe-area-inset-bottom, 0px) + var(--space-3));
+    width: auto;
+  }
+  .action,
+  .close {
+    height: 40px;
+    min-width: 40px;
+  }
+}

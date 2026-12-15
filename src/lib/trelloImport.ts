@@ -4,6 +4,7 @@
  * vérifié, rien n'est supposé présent. Aucun appel réseau.
  */
 import { isFlowboardExport, parseFlowboardExport, remapBundle } from './bundle';
+import { importCustomFields, importFieldValue, mapTrelloColor } from './trelloFields';
 import { isLabelColor } from './colors';
 import { nowISO, parseDate } from './dates';
 import { makeBoard, makeCard, makeList } from './factories';
@@ -18,16 +19,14 @@ import type {
   Card,
   Checklist,
   Comment,
-  CustomFieldDef,
-  CustomFieldType,
   CustomFieldValue,
   ISO,
   Label,
-  LabelColor,
-  LabelShade,
   List,
   MemberId,
 } from '@/types';
+
+export { mapTrelloColor } from './trelloFields';
 
 export class ImportError extends Error {
   constructor(message: string) {
@@ -58,13 +57,6 @@ export function importedMemberId(trelloId: string): MemberId {
   return `imp_${trelloId.replace(/[^A-Za-z0-9]/g, '').slice(0, 32)}`;
 }
 
-/** `green_dark` → { color: 'green', shade: 'dark' } ; couleur absente ou inconnue → ardoise claire. */
-export function mapTrelloColor(value: unknown): { color: LabelColor; shade: LabelShade } {
-  const [base, variant] = str(value).split('_');
-  if (!isLabelColor(base)) return { color: 'black', shade: 'light' };
-  return { color: base, shade: variant === 'dark' ? 'dark' : variant === 'light' ? 'light' : 'base' };
-}
-
 const BACKGROUNDS: Record<string, BoardBackground> = {
   blue: { kind: 'color', value: 'ocean' },
   orange: { kind: 'color', value: 'amber' },
@@ -88,59 +80,6 @@ function createdAtFromTrelloId(id: string, fallback: ISO): ISO {
   const seconds = parseInt(id.slice(0, 8), 16);
   if (!/^[0-9a-f]{24}$/i.test(id) || !Number.isFinite(seconds)) return fallback;
   return new Date(seconds * 1000).toISOString();
-}
-
-const FIELD_TYPES: Record<string, CustomFieldType> = { text: 'text', number: 'number', date: 'date', checkbox: 'checkbox', list: 'list' };
-
-interface FieldMapping {
-  def: CustomFieldDef;
-  options: Map<string, string>;
-}
-
-function importCustomFields(raw: Raw): Map<string, FieldMapping> {
-  const fields = new Map<string, FieldMapping>();
-  for (const f of objects(raw.customFields)) {
-    const type = FIELD_TYPES[str(f.type)];
-    if (!type || !str(f.id)) continue;
-    const options = new Map<string, string>();
-    const def: CustomFieldDef = {
-      id: newId(),
-      name: str(f.name) || 'Champ',
-      type,
-      showOnFront: isObject(f.display) ? f.display.cardFront === true : false,
-    };
-    if (type === 'list') {
-      def.options = objects(f.options)
-        .sort(byPos)
-        .map((o) => {
-          const id = newId();
-          options.set(str(o.id), id);
-          const { color } = mapTrelloColor(o.color);
-          const label = isObject(o.value) ? str(o.value.text) : '';
-          return isLabelColor(str(o.color)) ? { id, label, color } : { id, label };
-        });
-    }
-    fields.set(str(f.id), { def, options });
-  }
-  return fields;
-}
-
-function importFieldValue(item: Raw, mapping: FieldMapping): CustomFieldValue {
-  const value = isObject(item.value) ? item.value : {};
-  switch (mapping.def.type) {
-    case 'text':
-      return str(value.text) || null;
-    case 'number': {
-      const n = Number(value.number);
-      return str(value.number) !== '' && Number.isFinite(n) ? n : null;
-    }
-    case 'date':
-      return iso(value.date) ?? null;
-    case 'checkbox':
-      return value.checked === 'true' || value.checked === true;
-    case 'list':
-      return mapping.options.get(str(item.idValue)) ?? null;
-  }
 }
 
 /** Convertit un export Trello déjà analysé (`JSON.parse`) en lot Flowboard aux ids neufs. */
@@ -223,7 +162,12 @@ export function importTrelloBoard(raw: unknown, context: ImportContext): BoardBu
       knownPeople.add(authorId);
       people.push({ id: authorId, name: str(action.memberCreator.fullName) || 'Membre importé' });
     }
-    const comment: Comment = { id: newId(), authorId, text, createdAt: iso(action.date) ?? now };
+    // Sans membres locaux (artifact), l'auteur d'origine ne peut pas être résolu : son nom est
+    // conservé dans le texte et le commentaire est attribué à la personne qui importe.
+    const authorName = people.find((p) => p.id === authorId)?.name ?? 'Membre importé';
+    const comment: Comment = keepPeople
+      ? { id: newId(), authorId, text, createdAt: iso(action.date) ?? now }
+      : { id: newId(), authorId: context.ownerId, text: `*${authorName} :* ${text}`, createdAt: iso(action.date) ?? now };
     commentsByCard.set(cardId, [...(commentsByCard.get(cardId) ?? []), comment]);
   }
 

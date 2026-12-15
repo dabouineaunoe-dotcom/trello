@@ -111,59 +111,57 @@ export function remapBundle(source: BoardBundle, options: RemapOptions): BoardBu
   };
 
   const lists: List[] = source.lists.map((l) => ({ ...l, id: remap(l.id), boardId: board.id }));
-  const sourceCards = options.keepCards === false ? [] : source.cards;
-  const cardIds = new Set(sourceCards.map((c) => c.id));
   const listIds = new Set(source.lists.map((l) => l.id));
+  const sourceCards = options.keepCards === false ? [] : source.cards.filter((c) => listIds.has(c.listId));
+  const cardIds = new Set(sourceCards.map((c) => c.id));
   const fieldIds = new Set(source.board.customFields.map((f) => f.id));
   const labelIds = new Set(source.board.labels.map((l) => l.id));
 
-  const cards: Card[] = sourceCards
-    .filter((c) => listIds.has(c.listId))
-    .map((c) => {
-      const customFieldValues: Record<string, CustomFieldValue> = {};
-      for (const [fieldId, value] of Object.entries(c.customFieldValues)) {
-        if (!fieldIds.has(fieldId)) continue;
-        customFieldValues[remap(fieldId)] = typeof value === 'string' && optionIds.has(value) ? remap(value) : value;
-      }
-      const attachments = c.attachments
-        .filter((a) => a.kind !== 'card' || (a.refId !== undefined && cardIds.has(a.refId)))
-        .map((a) => {
-          const { dataUrl: _dataUrl, ...rest } = a;
-          const next = { ...rest, id: remap(a.id), addedBy: keepPeople ? a.addedBy : options.ownerId };
-          if (a.kind === 'card' && a.refId) next.refId = remap(a.refId);
-          if (a.kind === 'board' && a.refId === source.board.id) next.refId = board.id;
-          return next;
-        });
-      const card: Card = {
-        ...c,
-        id: remap(c.id),
-        boardId: board.id,
-        listId: remap(c.listId),
-        labelIds: c.labelIds.filter((id) => labelIds.has(id)).map(remap),
-        memberIds: keepPeople ? [...c.memberIds] : [],
-        watchers: keepPeople ? [...c.watchers] : [],
-        checklists: c.checklists.map((cl) => ({
-          ...cl,
-          id: remap(cl.id),
-          items: cl.items.map((it) => {
-            const { memberId, ...rest } = it;
-            return keepPeople && memberId ? { ...rest, id: remap(it.id), memberId } : { ...rest, id: remap(it.id) };
-          }),
-        })),
-        attachments,
-        comments: keepPeople ? c.comments.map((cm) => ({ ...cm, id: remap(cm.id) })) : [],
-        customFieldValues,
-        linkedCardIds: c.linkedCardIds.filter((id) => cardIds.has(id)).map(remap),
-        createdBy: keepPeople ? c.createdBy : options.ownerId,
-      };
-      delete card.calendarEventId;
-      if (card.cover?.kind === 'image') {
-        const attached = c.attachments.some((a) => a.id === c.cover?.value);
-        if (attached) card.cover = { ...card.cover, value: remap(card.cover.value) };
-        else delete card.cover;
-      }
-      return card;
-    });
+  const cards: Card[] = sourceCards.map((c) => {
+    const customFieldValues: Record<string, CustomFieldValue> = {};
+    for (const [fieldId, value] of Object.entries(c.customFieldValues)) {
+      if (!fieldIds.has(fieldId)) continue;
+      customFieldValues[remap(fieldId)] = typeof value === 'string' && optionIds.has(value) ? remap(value) : value;
+    }
+    const attachments = c.attachments
+      .filter((a) => a.kind !== 'card' || (a.refId !== undefined && cardIds.has(a.refId)))
+      .map((a) => {
+        const { dataUrl: _dataUrl, ...rest } = a;
+        const next = { ...rest, id: remap(a.id), addedBy: keepPeople ? a.addedBy : options.ownerId };
+        if (a.kind === 'card' && a.refId) next.refId = remap(a.refId);
+        if (a.kind === 'board' && a.refId === source.board.id) next.refId = board.id;
+        return next;
+      });
+    const card: Card = {
+      ...c,
+      id: remap(c.id),
+      boardId: board.id,
+      listId: remap(c.listId),
+      labelIds: c.labelIds.filter((id) => labelIds.has(id)).map(remap),
+      memberIds: keepPeople ? [...c.memberIds] : [],
+      watchers: keepPeople ? [...c.watchers] : [],
+      checklists: c.checklists.map((cl) => ({
+        ...cl,
+        id: remap(cl.id),
+        items: cl.items.map((it) => {
+          const { memberId, ...rest } = it;
+          return keepPeople && memberId ? { ...rest, id: remap(it.id), memberId } : { ...rest, id: remap(it.id) };
+        }),
+      })),
+      attachments,
+      comments: keepPeople ? c.comments.map((cm) => ({ ...cm, id: remap(cm.id) })) : [],
+      customFieldValues,
+      linkedCardIds: c.linkedCardIds.filter((id) => cardIds.has(id)).map(remap),
+      createdBy: keepPeople ? c.createdBy : options.ownerId,
+    };
+    delete card.calendarEventId;
+    if (card.cover?.kind === 'image') {
+      const attached = c.attachments.some((a) => a.id === c.cover?.value);
+      if (attached) card.cover = { ...card.cover, value: remap(card.cover.value) };
+      else delete card.cover;
+    }
+    return card;
+  });
 
   const fileOwners = new Map<string, Card>();
   for (const c of sourceCards) for (const a of c.attachments) if (a.kind === 'file') fileOwners.set(a.id, c);

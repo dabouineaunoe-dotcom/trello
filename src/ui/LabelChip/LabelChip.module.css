@@ -1,0 +1,62 @@
+.chip {
+  display: inline-flex;
+  align-items: center;
+  max-width: 100%;
+  min-width: 40px;
+  height: 24px;
+  padding: 0 var(--space-2);
+  border-radius: var(--radius-sm);
+  font-size: var(--text-xs);
+  font-weight: var(--weight-semibold);
+  line-height: 1;
+  vertical-align: middle;
+  transition:
+    filter var(--dur-fast) var(--ease-out),
+    width var(--dur-base) var(--ease-out),
+    height var(--dur-base) var(--ease-out);
+}
+
+.sm {
+  height: 20px;
+  padding: 0 6px;
+  border-radius: var(--radius-xs);
+  font-size: var(--text-2xs);
+}
+
+.lg {
+  height: 32px;
+  padding: 0 var(--space-3);
+  font-size: var(--text-sm);
+  border-radius: var(--radius-sm);
+}
+
+.name {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.pill {
+  width: 40px;
+  min-width: 40px;
+  height: 8px;
+  padding: 0;
+  border-radius: var(--radius-pill);
+}
+
+.block {
+  display: flex;
+  width: 100%;
+}
+
+.interactive {
+  cursor: pointer;
+}
+
+.interactive:hover {
+  filter: brightness(0.94) saturate(1.1);
+}
+
+[data-theme='dark'] .interactive:hover {
+  filter: brightness(1.1);
+}

@@ -1,0 +1,94 @@
+.center {
+  flex: 1;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 0;
+  overflow: auto;
+}
+
+.waiting {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  color: var(--text-muted);
+  font-size: var(--text-sm);
+}
+
+.loading {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-4);
+  min-height: 0;
+  padding: var(--space-6);
+}
+
+/* Les trois barres de l'identité qui « coulent » l'une après l'autre. */
+.pulse {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  width: 72px;
+}
+
+.pulse span {
+  display: block;
+  width: 44px;
+  height: 12px;
+  border-radius: 6px;
+  background: var(--brand-gradient);
+  animation: flow 1.5s var(--ease-in-out) infinite;
+}
+
+.pulse span:nth-child(2) {
+  margin-left: 12px;
+  animation-delay: 0.16s;
+}
+
+.pulse span:nth-child(3) {
+  margin-left: 24px;
+  animation-delay: 0.32s;
+}
+
+@keyframes flow {
+  0%,
+  100% {
+    opacity: 0.3;
+    transform: translateX(-6px);
+  }
+  45% {
+    opacity: 1;
+    transform: translateX(4px);
+  }
+}
+
+.caption {
+  color: var(--text-secondary);
+  font-weight: var(--weight-medium);
+}
+
+.tiles {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: var(--space-4);
+  width: min(760px, 100%);
+  margin-top: var(--space-6);
+  opacity: 0.7;
+}
+
+@media (max-width: 639.98px) {
+  .tiles {
+    grid-template-columns: repeat(2, 1fr);
+    gap: var(--space-3);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .pulse span {
+    animation: none;
+    opacity: 1;
+  }
+}

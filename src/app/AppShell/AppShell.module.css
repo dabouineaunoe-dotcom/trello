@@ -1,0 +1,117 @@
+.shell {
+  display: grid;
+  grid-template-areas:
+    'topbar topbar topbar'
+    'banner banner banner'
+    'sidebar main planner'
+    'tabbar tabbar tabbar';
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  grid-template-rows: auto auto minmax(0, 1fr) auto;
+  height: 100dvh;
+  background: var(--bg);
+  /* le fond du tableau ne doit pas se répéter ni défiler */
+  background-attachment: fixed;
+  overflow: hidden;
+}
+
+.immersive {
+  color: var(--on-glass);
+}
+
+/*
+ * Zone principale : la page rendue dedans gère son propre défilement
+ * (`flex: 1; min-height: 0; overflow: auto`).
+ */
+.main {
+  grid-area: main;
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  min-height: 0;
+  overflow: hidden;
+  outline: none;
+}
+
+.centered {
+  flex: 1;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 0;
+  overflow: auto;
+}
+
+/* ---- Planner ---- */
+.planner {
+  grid-area: planner;
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  width: clamp(360px, 32vw, 460px);
+  min-height: 0;
+  background: var(--surface);
+  color: var(--text);
+  box-shadow: inset 1px 0 0 var(--border);
+  animation: plannerIn var(--dur-slow) var(--ease-out);
+}
+
+.immersive .planner {
+  box-shadow: -12px 0 32px -16px rgba(10, 8, 40, 0.5);
+}
+
+.plannerClose {
+  position: absolute;
+  top: 10px;
+  right: 10px;
+  z-index: 2;
+}
+
+.plannerScrim {
+  position: fixed;
+  inset: 0;
+  z-index: var(--z-drawer);
+  background: var(--scrim);
+  animation: fade var(--dur-base) var(--ease-out);
+}
+
+@keyframes plannerIn {
+  from {
+    opacity: 0;
+    transform: translateX(24px);
+  }
+}
+
+@keyframes fade {
+  from {
+    opacity: 0;
+  }
+}
+
+/* 640–1023 px : le Planner est un tiroir à droite, par-dessus la page. */
+@media (max-width: 1023.98px) {
+  .planner {
+    position: fixed;
+    top: 0;
+    right: 0;
+    bottom: 0;
+    z-index: var(--z-drawer);
+    width: min(440px, 92vw);
+    box-shadow: var(--shadow-modal);
+  }
+}
+
+/* < 640 px : le Planner est un onglet plein écran, entre la barre haute et la barre d'onglets. */
+@media (max-width: 639.98px) {
+  .planner {
+    position: static;
+    grid-area: main;
+    z-index: auto;
+    width: auto;
+    box-shadow: none;
+    animation: none;
+  }
+
+  .withPlanner .main {
+    display: none;
+  }
+}

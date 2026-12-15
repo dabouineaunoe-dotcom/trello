@@ -1,0 +1,178 @@
+.checkbox {
+  --cb: 18px;
+  display: inline-flex;
+  align-items: flex-start;
+  gap: var(--space-2);
+  cursor: pointer;
+  min-width: 0;
+}
+
+.sm {
+  --cb: 16px;
+}
+.lg {
+  --cb: 22px;
+}
+
+.disabled {
+  cursor: not-allowed;
+  opacity: 0.55;
+}
+
+.hit {
+  position: relative;
+  display: inline-flex;
+  flex: none;
+  width: var(--cb);
+  height: var(--cb);
+  margin-top: calc((1.5em - var(--cb)) / 2);
+}
+
+/* L'input natif couvre la zone tactile (≥ 40 px sur mobile) et reste focalisable. */
+.input {
+  position: absolute;
+  inset: -6px;
+  width: calc(100% + 12px);
+  height: calc(100% + 12px);
+  margin: 0;
+  opacity: 0;
+  cursor: inherit;
+}
+
+@media (max-width: 639.98px) {
+  .hit .input {
+    inset: calc((var(--cb) - var(--touch-min)) / 2);
+    width: var(--touch-min);
+    height: var(--touch-min);
+  }
+}
+
+.box {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+  height: 100%;
+  border-radius: 5px;
+  background: var(--surface);
+  box-shadow: inset 0 0 0 1.5px var(--border-control);
+  color: #fff;
+  transition:
+    background-color var(--dur-fast) var(--ease-out),
+    box-shadow var(--dur-fast) var(--ease-out),
+    transform var(--dur-base) var(--ease-spring);
+}
+
+.round .box {
+  border-radius: 50%;
+}
+
+.mark {
+  width: 76%;
+  height: 76%;
+  stroke-width: 3;
+  transform: scale(0);
+  transition: transform var(--dur-base) var(--ease-spring);
+}
+
+.checkbox:hover .input:not(:disabled) + .box {
+  box-shadow: inset 0 0 0 1.5px var(--accent);
+}
+
+.input:checked + .box,
+.input:indeterminate + .box {
+  background: var(--accent);
+  box-shadow: none;
+}
+
+.round .input:checked + .box {
+  background: var(--success);
+}
+
+.input:checked + .box .mark,
+.input:indeterminate + .box .mark {
+  transform: scale(1);
+}
+
+.input:active:not(:disabled) + .box {
+  transform: scale(0.88);
+}
+
+.input:focus-visible + .box,
+.input:focus-visible + .track {
+  outline: 2px solid var(--focus-ring);
+  outline-offset: 2px;
+}
+
+.text {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.label {
+  font-size: var(--text-md);
+  color: var(--text);
+  overflow-wrap: anywhere;
+  transition: color var(--dur-base) var(--ease-out);
+}
+
+.struck {
+  color: var(--text-muted);
+  text-decoration: line-through;
+}
+
+.description {
+  font-size: var(--text-xs);
+  color: var(--text-muted);
+}
+
+/* ---- interrupteur ---- */
+.switch {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-3);
+  min-height: var(--control-sm);
+  cursor: pointer;
+}
+
+.labelFirst {
+  flex-direction: row-reverse;
+  justify-content: space-between;
+  width: 100%;
+}
+
+.switch .input {
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+
+.track {
+  flex: none;
+  width: 34px;
+  height: 20px;
+  padding: 2px;
+  border-radius: var(--radius-pill);
+  background: var(--border-control);
+  transition: background-color var(--dur-base) var(--ease-out);
+}
+
+.thumb {
+  display: block;
+  width: 16px;
+  height: 16px;
+  border-radius: 50%;
+  background: #fff;
+  box-shadow: 0 1px 2px rgba(10, 8, 40, 0.3);
+  transition: transform var(--dur-base) var(--ease-spring);
+}
+
+.input:checked + .track {
+  background: var(--accent);
+}
+
+.input:checked + .track .thumb {
+  transform: translateX(14px);
+}

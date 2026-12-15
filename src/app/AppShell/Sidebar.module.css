@@ -1,0 +1,201 @@
+.sidebar {
+  --chrome-fg: var(--text);
+  --chrome-muted: var(--text-muted);
+  --chrome-hover: var(--surface-active);
+  --chrome-active: var(--accent-soft);
+  --chrome-active-fg: var(--accent-text);
+  --chrome-border: var(--border-strong);
+  grid-area: sidebar;
+  width: var(--sidebar-w);
+  min-height: 0;
+  overflow: hidden;
+  background: var(--bg-sunken);
+  box-shadow: inset -1px 0 0 var(--border);
+  color: var(--chrome-fg);
+  transition: width var(--dur-slow) var(--ease-in-out);
+}
+
+.collapsed {
+  width: 0;
+  visibility: hidden;
+  transition:
+    width var(--dur-slow) var(--ease-in-out),
+    visibility 0s linear var(--dur-slow);
+}
+
+.glass {
+  --chrome-fg: #ffffff;
+  --chrome-muted: rgba(255, 255, 255, 0.76);
+  --chrome-hover: rgba(255, 255, 255, 0.14);
+  --chrome-active: rgba(255, 255, 255, 0.24);
+  --chrome-active-fg: #ffffff;
+  --chrome-border: rgba(255, 255, 255, 0.35);
+  background: var(--glass-chrome);
+  backdrop-filter: var(--glass-blur);
+  box-shadow: inset -1px 0 0 rgba(255, 255, 255, 0.1);
+}
+
+.inner {
+  width: var(--sidebar-w);
+  height: 100%;
+}
+
+.nav {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  min-height: 0;
+  padding: var(--space-3) var(--space-2) var(--space-3);
+  gap: var(--space-2);
+}
+
+.primary {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+}
+
+.item {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 36px;
+  padding: 0 var(--space-2);
+  border-radius: var(--radius-md);
+  color: var(--chrome-fg);
+  font-size: var(--text-sm);
+  font-weight: var(--weight-semibold);
+  transition: background-color var(--dur-fast) var(--ease-out);
+}
+
+.item svg {
+  width: 18px;
+  height: 18px;
+  margin: 0 4px;
+  opacity: 0.85;
+}
+
+.item:hover {
+  background: var(--chrome-hover);
+}
+
+.item[aria-current='page'] {
+  background: var(--chrome-active);
+  color: var(--chrome-active-fg);
+}
+
+.scroll {
+  flex: 1 1 auto;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+  margin-top: var(--space-3);
+  overflow-y: auto;
+}
+
+.heading {
+  padding: 0 var(--space-2) var(--space-1);
+  font-family: var(--font-body);
+  font-size: var(--text-xs);
+  font-weight: var(--weight-semibold);
+  letter-spacing: 0;
+  color: var(--chrome-muted);
+}
+
+.hint {
+  padding: var(--space-1) var(--space-2);
+  font-size: var(--text-sm);
+  color: var(--chrome-muted);
+}
+
+.create {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-2);
+  flex: none;
+  min-height: 36px;
+  border-radius: var(--radius-md);
+  border: 1px dashed var(--chrome-border);
+  color: var(--chrome-fg);
+  font-size: var(--text-sm);
+  font-weight: var(--weight-semibold);
+  transition:
+    background-color var(--dur-fast) var(--ease-out),
+    border-color var(--dur-fast) var(--ease-out);
+}
+
+.create svg {
+  width: 16px;
+  height: 16px;
+}
+
+.create:hover:not(:disabled) {
+  background: var(--chrome-hover);
+  border-style: solid;
+}
+
+.create:disabled {
+  opacity: 0.5;
+}
+
+/* ---- tiroir (< 1024 px) ---- */
+.drawerLayer {
+  position: fixed;
+  inset: 0;
+  z-index: var(--z-drawer);
+}
+
+.scrim {
+  position: absolute;
+  inset: 0;
+  background: var(--scrim);
+  animation: fade var(--dur-base) var(--ease-out);
+}
+
+.drawer {
+  --chrome-fg: var(--text);
+  --chrome-muted: var(--text-muted);
+  --chrome-hover: var(--surface-hover);
+  --chrome-active: var(--accent-soft);
+  --chrome-active-fg: var(--accent-text);
+  --chrome-border: var(--border-strong);
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: 0;
+  display: flex;
+  flex-direction: column;
+  width: min(300px, 86vw);
+  background: var(--surface);
+  box-shadow: var(--shadow-modal);
+  outline: none;
+  animation: slideIn var(--dur-slow) var(--ease-out);
+}
+
+.drawerHead {
+  display: flex;
+  align-items: center;
+  flex: none;
+  height: var(--topbar-h);
+  padding: 0 var(--space-4);
+  box-shadow: 0 1px 0 var(--border);
+}
+
+.drawer .item,
+.drawer .create {
+  min-height: 44px;
+}
+
+@keyframes slideIn {
+  from {
+    transform: translateX(-100%);
+  }
+}
+
+@keyframes fade {
+  from {
+    opacity: 0;
+  }
+}

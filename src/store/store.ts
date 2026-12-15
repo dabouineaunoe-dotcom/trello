@@ -4,7 +4,7 @@ import { INITIAL_STATE, type AppState, type Ctx, type Data } from './state';
 import { LOAD_TIMEOUT_MS, SyncEngine } from './sync';
 import { nowISO } from '@/lib/dates';
 import type { Platform, PlatformLimits, StorageError } from '@/platform/types';
-import { COLLECTION_NAMES, type CollectionName } from '@/types';
+import { COLLECTION_NAMES } from '@/types';
 import { toast } from '@/ui/Toast/toastStore';
 
 enablePatches();
@@ -87,7 +87,7 @@ function makeCtx(): Ctx {
 }
 
 /** Compare deux états et marque « à écrire » les seuls documents dont la référence a changé. */
-function enqueueChanges(prev: Data, next: Data): boolean {
+function enqueueChanges(prev: Data, next: Data, patches: readonly Patch[]): boolean {
   let entitiesChanged = false;
   for (const collection of COLLECTION_NAMES) {
     const a = prev[collection] as Record<string, unknown>;
@@ -96,12 +96,17 @@ function enqueueChanges(prev: Data, next: Data): boolean {
     for (const id of new Set([...Object.keys(a), ...Object.keys(b)])) {
       if (a[id] !== b[id]) {
         entitiesChanged = true;
-        engine?.markDirty(collection as CollectionName, id);
+        engine?.markDirty(collection, id);
       }
     }
   }
-  if (prev.prefs !== next.prefs) engine?.markPrefsDirty();
+  if (prev.prefs !== next.prefs) engine?.markPrefsDirty(prefsPatches(patches));
   return entitiesChanged;
+}
+
+/** Correctifs immer portant sur les préférences, chemins relatifs à `prefs`. */
+function prefsPatches(patches: readonly Patch[]): Patch[] {
+  return patches.filter((p) => p.path[0] === 'prefs').map((p) => ({ ...p, path: p.path.slice(1) }));
 }
 
 function touchesEntities(patches: Patch[]): boolean {
@@ -124,7 +129,7 @@ export function commit<R>(recipe: (d: Data, ctx: Ctx) => R, options: CommitOptio
   const ctx = makeCtx();
   let result: R | undefined;
   const [next, patches, inverse] = produceWithPatches(prev, (draft) => {
-    result = recipe(draft as Data, ctx);
+    result = recipe(draft, ctx);
   });
   if (ctx.denied) {
     // Droits insuffisants (SPEC §5.7) : rien n'est appliqué, l'utilisateur est prévenu.
@@ -137,7 +142,7 @@ export function commit<R>(recipe: (d: Data, ctx: Ctx) => R, options: CommitOptio
     return undefined;
   }
   useStore.setState(next, true);
-  enqueueChanges(prev, next);
+  enqueueChanges(prev, next, patches);
   if (options.undo) toast.undo(options.undo, () => revert(inverse));
   return result;
 }
@@ -148,7 +153,7 @@ function revert(inverse: Patch[]): void {
   try {
     const next = applyPatches(prev, inverse);
     useStore.setState(next, true);
-    enqueueChanges(prev, next);
+    enqueueChanges(prev, next, inverse);
   } catch {
     toast.error('Impossible d’annuler : les données ont changé entre-temps.');
   }

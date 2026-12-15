@@ -8,10 +8,15 @@
  *   (titre vide, cible absente, lecture seule) ;
  * - `{ undoable: true }` / les actions destructrices affichent un toast avec « Annuler ».
  */
+import * as attachments from './logic/attachments';
+import * as settings from './logic/boardSettings';
 import * as boards from './logic/boards';
+import * as fields from './logic/cardFields';
 import * as cards from './logic/cards';
-import * as content from './logic/content';
+import * as checklists from './logic/checklists';
+import * as comments from './logic/comments';
 import * as lists from './logic/lists';
+import * as members from './logic/members';
 import * as prefs from './logic/prefs';
 import type { Ctx, Data } from './state';
 import { commit, useStore } from './store';
@@ -75,7 +80,7 @@ function clearFilter(boardId: ID): void {
 function toggleFilterValue<K extends 'memberIds' | 'labelIds' | 'due'>(boardId: ID, key: K, value: CardFilter[K][number]): void {
   const current = (useStore.getState().filters[boardId] ?? EMPTY_FILTER)[key] as CardFilter[K][number][];
   const next = current.includes(value) ? current.filter((v) => v !== value) : [...current, value];
-  setFilter(boardId, { [key]: next } as Partial<CardFilter>);
+  setFilter(boardId, { [key]: next });
 }
 
 export const actions = {
@@ -87,30 +92,32 @@ export const actions = {
   deleteBoard: bind(boards.deleteBoard, 'Tableau supprimé'),
   copyBoard: bind(boards.copyBoard),
   /** Invite une personne ou change son rôle (`board.admin`). Au moins un admin doit rester. */
-  setMemberRole: bind(boards.setMemberRole),
+  setMemberRole: bind(members.setMemberRole),
   /** Retire une personne du tableau (`board.admin`, ou soi-même pour le quitter). */
-  removeMember: bind(boards.removeMember),
+  removeMember: bind(members.removeMember),
   importBundle: bind(boards.importBundle),
   importFromJson,
   loadExample,
   exportBoard,
 
   // -------------------------------------------------------------------------- étiquettes
-  createLabel: bind(boards.createLabel),
-  updateLabel: bind(boards.updateLabel),
-  deleteLabel: bind(boards.deleteLabel, 'Étiquette supprimée'),
+  createLabel: bind(settings.createLabel),
+  updateLabel: bind(settings.updateLabel),
+  deleteLabel: bind(settings.deleteLabel, 'Étiquette supprimée'),
 
   // ---------------------------------------------------------------- champs personnalisés
-  createCustomField: bind(boards.createCustomField),
-  updateCustomField: bind(boards.updateCustomField),
-  deleteCustomField: bind(boards.deleteCustomField, 'Champ supprimé'),
-  moveCustomField: bind(boards.moveCustomField),
-  setCardCustomField: bind(content.setCardCustomField),
+  createCustomField: bind(settings.createCustomField),
+  updateCustomField: bind(settings.updateCustomField),
+  deleteCustomField: bind(settings.deleteCustomField, 'Champ supprimé'),
+  moveCustomField: bind(settings.moveCustomField),
+  setCardCustomField: bind(comments.setCardCustomField),
 
   // ------------------------------------------------------------------------------ listes
   createList: bind(lists.createList),
   renameList: bind(lists.renameList),
-  moveList: bind(lists.moveList),
+  /** `undoable` : toast « Liste déplacée · Annuler » (menus) ; à omettre pour le glisser-déposer. */
+  moveList: (listId: ID, target: { index: number; boardId?: ID }, options: { undoable?: boolean } = {}) =>
+    commit((d, ctx) => lists.moveList(d, ctx, listId, target), options.undoable ? { undo: 'Liste déplacée' } : {}),
   copyList: bind(lists.copyList),
   archiveList: (listId: ID) => commit((d, ctx) => lists.setListArchived(d, ctx, listId, true), { undo: 'Liste archivée' }),
   restoreList: (listId: ID) => commit((d, ctx) => lists.setListArchived(d, ctx, listId, false)),
@@ -132,43 +139,43 @@ export const actions = {
   archiveCard: (cardId: ID) => commit((d, ctx) => cards.setCardArchived(d, ctx, cardId, true), { undo: 'Carte archivée' }),
   restoreCard: (cardId: ID) => commit((d, ctx) => cards.setCardArchived(d, ctx, cardId, false)),
   deleteCard: bind(cards.deleteCard, 'Carte supprimée'),
-  setCardDates: bind(cards.setCardDates),
-  setDueComplete: bind(cards.setDueComplete),
-  toggleCardLabel: bind(cards.toggleCardLabel),
-  toggleCardMember: bind(cards.toggleCardMember),
-  setCardCover: bind(cards.setCardCover),
-  toggleWatch: bind(cards.toggleWatch),
-  setCardTemplate: bind(cards.setCardTemplate),
+  setCardDates: bind(fields.setCardDates),
+  setDueComplete: bind(fields.setDueComplete),
+  toggleCardLabel: bind(fields.toggleCardLabel),
+  toggleCardMember: bind(fields.toggleCardMember),
+  setCardCover: bind(fields.setCardCover),
+  toggleWatch: bind(fields.toggleWatch),
+  setCardTemplate: bind(fields.setCardTemplate),
   /** Crée une carte à partir d'une carte modèle (copie complète, non modèle). */
   createCardFromTemplate: (templateCardId: ID, options: cards.CopyCardOptions) =>
     commit((d, ctx) => cards.copyCard(d, ctx, templateCardId, options)),
-  setCardCalendarEvent: bind(cards.setCardCalendarEvent),
+  setCardCalendarEvent: bind(fields.setCardCalendarEvent),
 
   // -------------------------------------------------------------------------- checklists
-  addChecklist: bind(content.addChecklist),
-  updateChecklist: bind(content.updateChecklist),
-  deleteChecklist: bind(content.deleteChecklist, 'Checklist supprimée'),
-  moveChecklist: bind(content.moveChecklist),
-  addCheckItem: bind(content.addCheckItem),
-  updateCheckItem: bind(content.updateCheckItem),
-  deleteCheckItem: bind(content.deleteCheckItem),
-  moveCheckItem: bind(content.moveCheckItem),
-  convertCheckItemToCard: bind(content.convertCheckItemToCard),
+  addChecklist: bind(checklists.addChecklist),
+  updateChecklist: bind(checklists.updateChecklist),
+  deleteChecklist: bind(checklists.deleteChecklist, 'Checklist supprimée'),
+  moveChecklist: bind(checklists.moveChecklist),
+  addCheckItem: bind(checklists.addCheckItem),
+  updateCheckItem: bind(checklists.updateCheckItem),
+  deleteCheckItem: bind(checklists.deleteCheckItem),
+  moveCheckItem: bind(checklists.moveCheckItem),
+  convertCheckItemToCard: bind(checklists.convertCheckItemToCard),
 
   // ---------------------------------------------------------- pièces jointes et liens
-  addLinkAttachment: bind(content.addLinkAttachment),
-  addFileAttachment: bind(content.addFileAttachment),
-  addCardAttachment: bind(content.addCardAttachment),
-  addBoardAttachment: bind(content.addBoardAttachment),
-  renameAttachment: bind(content.renameAttachment),
-  removeAttachment: bind(content.removeAttachment, 'Pièce jointe supprimée'),
-  linkCards: bind(content.linkCards),
-  unlinkCards: bind(content.unlinkCards),
+  addLinkAttachment: bind(attachments.addLinkAttachment),
+  addFileAttachment: bind(attachments.addFileAttachment),
+  addCardAttachment: bind(attachments.addCardAttachment),
+  addBoardAttachment: bind(attachments.addBoardAttachment),
+  renameAttachment: bind(attachments.renameAttachment),
+  removeAttachment: bind(attachments.removeAttachment, 'Pièce jointe supprimée'),
+  linkCards: bind(attachments.linkCards),
+  unlinkCards: bind(attachments.unlinkCards),
 
   // ------------------------------------------------------------------------ commentaires
-  addComment: bind(content.addComment),
-  editComment: bind(content.editComment),
-  deleteComment: bind(content.deleteComment, 'Commentaire supprimé'),
+  addComment: bind(comments.addComment),
+  editComment: bind(comments.editComment),
+  deleteComment: bind(comments.deleteComment, 'Commentaire supprimé'),
 
   // ------------------------------------------------------------------------- préférences
   setTheme: bind(prefs.setTheme),
@@ -191,8 +198,12 @@ export const actions = {
 } as const;
 
 export type Actions = typeof actions;
-export type { BoardPatch, CreateBoardInput, CustomFieldInput, CustomFieldPatch, MemberChangeResult } from './logic/boards';
-export type { CardDatesPatch, CardPosition, CardTarget, CopyCardOptions, CreateCardInput } from './logic/cards';
-export type { AttachResult, CheckItemPatch, FileInput } from './logic/content';
-export { ATTACHMENT_MIME_TYPES } from './logic/content';
+export type { BoardPatch, CreateBoardInput } from './logic/boards';
+export type { CustomFieldInput, CustomFieldPatch } from './logic/boardSettings';
+export type { MemberChangeResult } from './logic/members';
+export type { CardPosition, CardTarget, CopyCardOptions, CreateCardInput } from './logic/cards';
+export type { CardDatesPatch } from './logic/cardFields';
+export type { CheckItemPatch } from './logic/checklists';
+export type { AttachResult, FileInput } from './logic/attachments';
+export { ATTACHMENT_MIME_TYPES } from './logic/attachments';
 export type { ListSort } from './logic/lists';

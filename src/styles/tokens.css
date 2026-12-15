@@ -1,0 +1,317 @@
+/*
+ * Flowboard — jetons de design. Source unique des valeurs visuelles : aucun composant ne doit
+ * coder une couleur, un rayon ou une ombre en dur. Voir DESIGN.md.
+ *
+ * Thème : `data-theme="light" | "dark"` sur <html> (posé par app/theme.ts, qui résout « système »).
+ * Points de rupture (non exprimables en variables) : 640 px et 1024 px.
+ */
+
+:root {
+  /* ---- Typographie ---- */
+  --font-display: 'Plus Jakarta Sans', 'Inter', system-ui, -apple-system, 'Segoe UI', sans-serif;
+  --font-body: 'Inter', system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+  --font-mono: ui-monospace, 'SF Mono', 'Cascadia Mono', Menlo, monospace;
+
+  --text-2xs: 0.6875rem; /* 11 */
+  --text-xs: 0.75rem; /* 12 */
+  --text-sm: 0.8125rem; /* 13 */
+  --text-md: 0.875rem; /* 14 — texte courant */
+  --text-lg: 1rem; /* 16 */
+  --text-xl: 1.125rem; /* 18 */
+  --text-2xl: 1.375rem; /* 22 */
+  --text-3xl: 1.75rem; /* 28 */
+  --text-4xl: 2.25rem; /* 36 */
+
+  --leading-tight: 1.2;
+  --leading-snug: 1.35;
+  --leading-normal: 1.5;
+
+  --weight-regular: 400;
+  --weight-medium: 500;
+  --weight-semibold: 600;
+  --weight-bold: 700;
+  --weight-extrabold: 800;
+
+  /* ---- Espacement : échelle 4 px ---- */
+  --space-0: 0;
+  --space-1: 4px;
+  --space-2: 8px;
+  --space-3: 12px;
+  --space-4: 16px;
+  --space-5: 20px;
+  --space-6: 24px;
+  --space-8: 32px;
+  --space-10: 40px;
+  --space-12: 48px;
+  --space-16: 64px;
+
+  /* ---- Rayons ---- */
+  --radius-xs: 4px;
+  --radius-sm: 6px;
+  --radius-md: 8px;
+  --radius-card: 10px;
+  --radius-lg: 12px;
+  --radius-list: 14px;
+  --radius-xl: 16px;
+  --radius-2xl: 20px;
+  --radius-pill: 999px;
+
+  /* ---- Dimensions ---- */
+  --control-sm: 28px;
+  --control-md: 32px;
+  --control-lg: 40px;
+  --touch-min: 40px;
+  --topbar-h: 52px;
+  --tabbar-h: 56px;
+  --sidebar-w: 264px;
+  --list-w: 272px;
+  --modal-card-w: 768px;
+  --popover-w: 304px;
+
+  /* ---- Empilement ---- */
+  --z-base: 0;
+  --z-sticky: 10;
+  --z-topbar: 100;
+  --z-tabbar: 100;
+  --z-drawer: 200;
+  /* Modales ET popovers partagent ce niveau : l'ordre d'ouverture (ordre du DOM) décide. */
+  --z-overlay: 300;
+  --z-drag: 400;
+  --z-toast: 500;
+  --z-tooltip: 600;
+
+  /* ---- Mouvement ---- */
+  --dur-instant: 80ms;
+  --dur-fast: 120ms;
+  --dur-base: 180ms;
+  --dur-slow: 280ms;
+  --ease-out: cubic-bezier(0.2, 0.8, 0.2, 1);
+  --ease-in-out: cubic-bezier(0.45, 0, 0.25, 1);
+  --ease-spring: cubic-bezier(0.34, 1.4, 0.5, 1);
+
+  /* ---- Identité (ne change pas avec le thème) ---- */
+  --brand-indigo: #5a46e0;
+  --brand-violet: #9b4fe3;
+  --brand-gradient: linear-gradient(135deg, #5a46e0 0%, #9b4fe3 100%);
+
+  /* Verre : éléments posés sur un fond de tableau (toujours profond, donc texte clair). */
+  --glass: rgba(255, 255, 255, 0.14);
+  --glass-hover: rgba(255, 255, 255, 0.24);
+  --glass-active: rgba(255, 255, 255, 0.32);
+  --glass-border: rgba(255, 255, 255, 0.2);
+  --glass-chrome: rgba(14, 11, 38, 0.34);
+  --on-glass: #ffffff;
+  --on-glass-muted: rgba(255, 255, 255, 0.78);
+  --glass-blur: saturate(140%) blur(14px);
+
+  /* ---- Étiquettes : 10 teintes × 3 nuances (identiques à src/lib/colors.ts) ---- */
+  --label-green-light: #c9f2dc; --label-green-light-fg: #0f4a30;
+  --label-green-base: #3fb27f; --label-green-base-fg: #06281a;
+  --label-green-dark: #1c7a52; --label-green-dark-fg: #ffffff;
+  --label-yellow-light: #fbeeb0; --label-yellow-light-fg: #574200;
+  --label-yellow-base: #eac435; --label-yellow-base-fg: #3d2e00;
+  --label-yellow-dark: #8f6f00; --label-yellow-dark-fg: #ffffff;
+  --label-orange-light: #ffdcbd; --label-orange-light-fg: #6b3200;
+  --label-orange-base: #f79248; --label-orange-base-fg: #3f1d00;
+  --label-orange-dark: #b3560f; --label-orange-dark-fg: #ffffff;
+  --label-red-light: #ffd3cf; --label-red-light-fg: #7a1410;
+  --label-red-base: #ef6a5e; --label-red-base-fg: #3d0805;
+  --label-red-dark: #b8322a; --label-red-dark-fg: #ffffff;
+  --label-purple-light: #e3d9ff; --label-purple-light-fg: #3b2390;
+  --label-purple-base: #9a7df0; --label-purple-base-fg: #1c0f52;
+  --label-purple-dark: #5f3fd0; --label-purple-dark-fg: #ffffff;
+  --label-blue-light: #cfe0ff; --label-blue-light-fg: #0f3a8a;
+  --label-blue-base: #5a92f5; --label-blue-base-fg: #06204f;
+  --label-blue-dark: #1f58c7; --label-blue-dark-fg: #ffffff;
+  --label-sky-light: #c6eefa; --label-sky-light-fg: #0a4a5c;
+  --label-sky-base: #4cc3e0; --label-sky-base-fg: #04303d;
+  --label-sky-dark: #11788f; --label-sky-dark-fg: #ffffff;
+  --label-lime-light: #dcf3b4; --label-lime-light-fg: #35500a;
+  --label-lime-base: #93c93b; --label-lime-base-fg: #22330a;
+  --label-lime-dark: #4f7a12; --label-lime-dark-fg: #ffffff;
+  --label-pink-light: #ffd6ec; --label-pink-light-fg: #7a1552;
+  --label-pink-base: #ec74b4; --label-pink-base-fg: #450a2c;
+  --label-pink-dark: #b0387c; --label-pink-dark-fg: #ffffff;
+  --label-black-light: #dcdde6; --label-black-light-fg: #2a2c3d;
+  --label-black-base: #878aa1; --label-black-base-fg: #14151f;
+  --label-black-dark: #3d3f55; --label-black-dark-fg: #ffffff;
+
+  /* ---- Fonds de tableau (identiques à src/lib/backgrounds.ts) ---- */
+  --board-color-indigo: #3d348b;
+  --board-color-violet: #5b3aa8;
+  --board-color-ocean: #17568c;
+  --board-color-teal: #136b6b;
+  --board-color-forest: #22663f;
+  --board-color-amber: #96540f;
+  --board-color-rose: #9c2f5b;
+  --board-color-slate: #343650;
+  --board-gradient-aurora: linear-gradient(135deg, #2b1f6b 0%, #5a3fd6 48%, #b455c9 100%);
+  --board-gradient-abyss: linear-gradient(140deg, #0b1f4a 0%, #14508f 55%, #1b8aa8 100%);
+  --board-gradient-dusk: linear-gradient(135deg, #321a5e 0%, #8a2f7a 55%, #e0624f 100%);
+  --board-gradient-lagoon: linear-gradient(140deg, #0c3b4a 0%, #117a78 55%, #3fae7c 100%);
+  --board-gradient-ember: linear-gradient(135deg, #4a1528 0%, #a3332f 55%, #dd7a2e 100%);
+  --board-gradient-nebula: linear-gradient(145deg, #15133a 0%, #3a2a86 45%, #1f6fb5 100%);
+  --board-gradient-orchid: linear-gradient(135deg, #3c1766 0%, #7c3fc4 50%, #d05fa2 100%);
+  --board-gradient-moss: linear-gradient(140deg, #16301f 0%, #2f6b3c 55%, #7f9a2e 100%);
+  --board-gradient-midnight: linear-gradient(145deg, #0d0f24 0%, #24264f 55%, #4a3f8f 100%);
+  --board-gradient-steel: linear-gradient(140deg, #1c2333 0%, #36455f 55%, #5d7a94 100%);
+}
+
+/* ------------------------------------------------------------------------------- thème clair */
+:root,
+[data-theme='light'] {
+  color-scheme: light;
+
+  --bg: #f5f4fb;
+  --bg-sunken: #eceaf6;
+  --surface: #ffffff;
+  --surface-raised: #ffffff;
+  --surface-hover: #f3f1fb;
+  --surface-active: #e9e6f7;
+  --surface-muted: #f7f6fc;
+
+  --border: #e4e1f1;
+  --border-strong: #cdc9e2;
+  --border-control: #b9b4d4;
+
+  --text: #1a1830;
+  --text-secondary: #524e6e;
+  --text-muted: #6b6787;
+  --text-disabled: #a5a2bb;
+  --text-inverse: #ffffff;
+
+  --accent: #5a46e0;
+  --accent-hover: #4b38cf;
+  --accent-active: #3f2eb8;
+  --accent-soft: #edebff;
+  --accent-soft-hover: #e0dcff;
+  --accent-text: #4a37cf;
+  --on-accent: #ffffff;
+  --focus-ring: #5a46e0;
+
+  --success: #1c7a52;
+  --success-soft: #dcf5e8;
+  --success-text: #14603f;
+  --warning: #b67a00;
+  --warning-soft: #fdf1cc;
+  --warning-text: #6f4a00;
+  --danger: #c5322b;
+  --danger-hover: #ad2620;
+  --danger-soft: #ffe6e3;
+  --danger-text: #a3231d;
+  --info: #1f58c7;
+  --info-soft: #e0eaff;
+  --info-text: #17479f;
+
+  /* Tableau : listes translucides et cartes */
+  --list-bg: rgba(243, 242, 251, 0.9);
+  --list-bg-solid: #f1f0fa;
+  --list-border: rgba(255, 255, 255, 0.55);
+  --list-text: #1a1830;
+  --card-bg: #ffffff;
+  --card-bg-hover: #fdfcff;
+  --card-border: transparent;
+  --drop-zone: rgba(90, 70, 224, 0.12);
+  --drop-zone-border: rgba(90, 70, 224, 0.45);
+
+  --scrim: rgba(22, 18, 54, 0.48);
+  --skeleton-a: #e9e6f5;
+  --skeleton-b: #f4f2fb;
+
+  --shadow-xs: 0 1px 2px rgba(26, 20, 70, 0.06);
+  --shadow-card: 0 1px 1px rgba(26, 20, 70, 0.06), 0 2px 5px -1px rgba(26, 20, 70, 0.12);
+  --shadow-card-hover: 0 1px 1px rgba(26, 20, 70, 0.06), 0 6px 14px -4px rgba(26, 20, 70, 0.2);
+  --shadow-list: 0 1px 0 rgba(255, 255, 255, 0.5) inset, 0 8px 24px -12px rgba(14, 10, 50, 0.45);
+  --shadow-pop: 0 0 0 1px rgba(26, 20, 70, 0.06), 0 4px 10px -2px rgba(26, 20, 70, 0.1), 0 18px 40px -12px rgba(26, 20, 70, 0.28);
+  --shadow-modal: 0 0 0 1px rgba(26, 20, 70, 0.05), 0 30px 70px -20px rgba(14, 10, 50, 0.5);
+  --shadow-drag: 0 2px 4px rgba(26, 20, 70, 0.1), 0 22px 44px -12px rgba(14, 10, 50, 0.5);
+  --shadow-accent: 0 1px 2px rgba(63, 46, 184, 0.3), 0 4px 12px -4px rgba(90, 70, 224, 0.55);
+}
+
+/* ------------------------------------------------------------------------------ thème sombre */
+[data-theme='dark'] {
+  color-scheme: dark;
+
+  --bg: #100f1c;
+  --bg-sunken: #0a0914;
+  --surface: #191828;
+  --surface-raised: #211f33;
+  --surface-hover: #282640;
+  --surface-active: #322f50;
+  --surface-muted: #1e1c30;
+
+  --border: #2e2c47;
+  --border-strong: #423f63;
+  --border-control: #57537d;
+
+  --text: #edecf8;
+  --text-secondary: #b9b6d4;
+  --text-muted: #938fb3;
+  --text-disabled: #64617f;
+  --text-inverse: #14131f;
+
+  --accent: #6c59ee;
+  --accent-hover: #7b69f5;
+  --accent-active: #5d4ae0;
+  --accent-soft: #2a2655;
+  --accent-soft-hover: #353069;
+  --accent-text: #ada2ff;
+  --on-accent: #ffffff;
+  --focus-ring: #a99dff;
+
+  --success: #37b07c;
+  --success-soft: #153a2b;
+  --success-text: #7fdcb0;
+  --warning: #e0aa2e;
+  --warning-soft: #3d2f0c;
+  --warning-text: #f2cd72;
+  --danger: #e2574d;
+  --danger-hover: #ec6a60;
+  --danger-soft: #45191a;
+  --danger-text: #ff9c93;
+  --info: #5a92f5;
+  --info-soft: #172c55;
+  --info-text: #9dc0ff;
+
+  --list-bg: rgba(20, 18, 36, 0.82);
+  --list-bg-solid: #151325;
+  --list-border: rgba(255, 255, 255, 0.08);
+  --list-text: #edecf8;
+  --card-bg: #262439;
+  --card-bg-hover: #2c2a43;
+  --card-border: rgba(255, 255, 255, 0.06);
+  --drop-zone: rgba(169, 157, 255, 0.14);
+  --drop-zone-border: rgba(169, 157, 255, 0.5);
+
+  --scrim: rgba(4, 3, 14, 0.66);
+  --skeleton-a: #23213a;
+  --skeleton-b: #2d2b48;
+
+  --shadow-xs: 0 1px 2px rgba(0, 0, 0, 0.4);
+  --shadow-card: 0 1px 1px rgba(0, 0, 0, 0.3), 0 2px 6px -1px rgba(0, 0, 0, 0.4);
+  --shadow-card-hover: 0 1px 1px rgba(0, 0, 0, 0.3), 0 8px 18px -6px rgba(0, 0, 0, 0.6);
+  --shadow-list: 0 1px 0 rgba(255, 255, 255, 0.05) inset, 0 8px 24px -12px rgba(0, 0, 0, 0.7);
+  --shadow-pop: 0 0 0 1px rgba(255, 255, 255, 0.07), 0 4px 10px -2px rgba(0, 0, 0, 0.4), 0 18px 40px -12px rgba(0, 0, 0, 0.7);
+  --shadow-modal: 0 0 0 1px rgba(255, 255, 255, 0.06), 0 30px 70px -20px rgba(0, 0, 0, 0.8);
+  --shadow-drag: 0 2px 4px rgba(0, 0, 0, 0.4), 0 22px 44px -12px rgba(0, 0, 0, 0.8);
+  --shadow-accent: 0 1px 2px rgba(0, 0, 0, 0.4), 0 4px 14px -4px rgba(108, 89, 238, 0.7);
+}
+
+@media (max-width: 639.98px) {
+  :root {
+    --topbar-h: 48px;
+    /* Sur mobile, tous les contrôles atteignent la cible tactile minimale. */
+    --control-sm: 36px;
+    --control-md: 40px;
+    --control-lg: 44px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  :root {
+    --dur-instant: 0ms;
+    --dur-fast: 0ms;
+    --dur-base: 0ms;
+    --dur-slow: 0ms;
+  }
+}

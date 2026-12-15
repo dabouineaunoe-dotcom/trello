@@ -1,0 +1,122 @@
+.topbar {
+  grid-area: topbar;
+  position: relative;
+  z-index: var(--z-topbar);
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  height: var(--topbar-h);
+  padding: 0 var(--space-3);
+  background: var(--surface);
+  box-shadow: 0 1px 0 var(--border);
+  color: var(--text);
+}
+
+.glass {
+  background: var(--glass-chrome);
+  backdrop-filter: var(--glass-blur);
+  box-shadow: 0 1px 0 rgba(255, 255, 255, 0.1);
+  color: var(--on-glass);
+  /* Couleurs proposées à l'emplacement de recherche (voir DESIGN.md) */
+  --search-bg: rgba(255, 255, 255, 0.16);
+  --search-bg-hover: rgba(255, 255, 255, 0.24);
+  --search-fg: #ffffff;
+  --search-muted: rgba(255, 255, 255, 0.8);
+  --search-border: transparent;
+}
+
+.topbar:not(.glass) {
+  --search-bg: var(--bg);
+  --search-bg-hover: var(--surface-hover);
+  --search-fg: var(--text);
+  --search-muted: var(--text-muted);
+  --search-border: var(--border);
+}
+
+.brand {
+  display: inline-flex;
+  align-items: center;
+  height: var(--control-md);
+  padding: 0 var(--space-2);
+  margin-right: var(--space-1);
+  border-radius: var(--radius-md);
+  transition: background-color var(--dur-fast) var(--ease-out);
+}
+
+.brand:hover {
+  background: color-mix(in srgb, currentColor 8%, transparent);
+}
+
+.search {
+  flex: 1 1 auto;
+  display: flex;
+  justify-content: center;
+  min-width: 0;
+  padding: 0 var(--space-3);
+}
+
+.search > * {
+  width: 100%;
+  max-width: 460px;
+}
+
+.actions {
+  display: flex;
+  align-items: center;
+  gap: var(--space-1);
+  flex: none;
+}
+
+.actions > :first-child {
+  margin-right: var(--space-1);
+}
+
+.createGlass {
+  background: #fff;
+  color: #2a2466;
+  backdrop-filter: none;
+}
+
+.createGlass:hover:not(:disabled) {
+  background: #efecff;
+  color: #2a2466;
+}
+
+.account {
+  display: inline-flex;
+  margin-left: var(--space-1);
+  border-radius: 50%;
+  transition: box-shadow var(--dur-fast) var(--ease-out);
+}
+
+.account:hover,
+.account[aria-expanded='true'] {
+  box-shadow: 0 0 0 3px color-mix(in srgb, currentColor 22%, transparent);
+}
+
+.skip {
+  position: fixed;
+  top: var(--space-2);
+  left: var(--space-2);
+  z-index: var(--z-tooltip);
+  padding: var(--space-2) var(--space-3);
+  border-radius: var(--radius-md);
+  background: var(--accent);
+  color: var(--on-accent);
+  font-weight: var(--weight-semibold);
+  transform: translateY(-200%);
+}
+
+.skip:focus-visible {
+  transform: none;
+  outline-color: #fff;
+}
+
+@media (max-width: 639.98px) {
+  .topbar {
+    padding: 0 var(--space-2) 0 var(--space-1);
+  }
+  .actions > :first-child {
+    margin-right: 0;
+  }
+}

@@ -13,7 +13,6 @@ export function createTestPlatform(overrides: Partial<Platform> = {}): Platform 
     identity: new LocalIdentity(kv),
     calendar: createMockCalendar({ connected: true, latency: 0 }),
     limits: { maxAttachmentBytes: 300_000, maxActivityPerBoard: 200 },
-    ui: null,
     ...overrides,
   };
 }

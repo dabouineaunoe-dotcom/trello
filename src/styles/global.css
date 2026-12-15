@@ -1,0 +1,92 @@
+@import './tokens.css';
+@import './reset.css';
+
+html,
+body,
+#root {
+  height: 100%;
+}
+
+body {
+  font-family: var(--font-body);
+  font-size: var(--text-md);
+  line-height: var(--leading-normal);
+  color: var(--text);
+  background: var(--bg);
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+  font-feature-settings: 'cv05', 'cv11', 'ss03';
+  overflow: hidden; /* le défilement appartient aux zones de l'AppShell */
+  overscroll-behavior: none;
+}
+
+h1,
+h2,
+h3,
+h4 {
+  font-family: var(--font-display);
+  font-weight: var(--weight-bold);
+  line-height: var(--leading-tight);
+  letter-spacing: -0.015em;
+  text-wrap: balance;
+}
+
+::selection {
+  background: color-mix(in srgb, var(--accent) 28%, transparent);
+}
+
+/* Focus visible partout : anneau double (lisible sur surfaces et sur fonds de tableau). */
+:focus {
+  outline: none;
+}
+
+:focus-visible {
+  outline: 2px solid var(--focus-ring);
+  outline-offset: 2px;
+}
+
+/* Barres de défilement discrètes. */
+* {
+  scrollbar-width: thin;
+  scrollbar-color: color-mix(in srgb, var(--text-muted) 45%, transparent) transparent;
+}
+
+/* Sur un fond de tableau : anneau et barres clairs. */
+[data-surface='glass'] {
+  --focus-ring: #ffffff;
+  scrollbar-color: rgba(255, 255, 255, 0.4) transparent;
+}
+
+/* Les surfaces opaques posées sur un fond de tableau retrouvent l'anneau du thème. */
+[data-surface='solid'] {
+  --focus-ring: var(--accent);
+  scrollbar-color: color-mix(in srgb, var(--text-muted) 45%, transparent) transparent;
+}
+
+[data-theme='dark'] [data-surface='solid'] {
+  --focus-ring: #a99dff;
+}
+
+/* Utilitaires globaux (rares : préférer les CSS Modules). */
+.visually-hidden {
+  position: absolute !important;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  padding: 0;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+  border: 0;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}

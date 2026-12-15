@@ -1,0 +1,51 @@
+.page {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  color: var(--on-glass);
+}
+
+/* En-tête de tableau : 52 px, posé directement sur le fond. */
+.header {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  flex: none;
+  min-height: 52px;
+  padding: var(--space-2) var(--space-4) 0;
+}
+
+.title {
+  min-width: 0;
+  padding: 4px 8px;
+  font-size: var(--text-xl);
+  font-weight: var(--weight-extrabold);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  text-shadow: 0 1px 2px rgba(10, 8, 40, 0.25);
+}
+
+.spacer {
+  flex: 1;
+}
+
+.starOn {
+  fill: #ffd25e;
+  color: #ffd25e;
+}
+
+@media (max-width: 639.98px) {
+  .header {
+    flex-wrap: wrap;
+    padding: var(--space-2) var(--space-3) 0;
+  }
+  .title {
+    flex: 1;
+    font-size: var(--text-lg);
+  }
+  .spacer {
+    display: none;
+  }
+}

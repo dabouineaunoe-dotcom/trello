@@ -1,4 +1,6 @@
+import { applyPatches, type Patch } from 'immer';
 import type { Data } from './state';
+import { DEFAULT_PREFS } from '@/lib/factories';
 import type { StorageAdapter, StorageError, Unsubscribe } from '@/platform/types';
 import { COLLECTION_NAMES, type CollectionMap, type CollectionName, type UserPrefs } from '@/types';
 
@@ -8,6 +10,8 @@ export const WRITE_DEBOUNCE_MS = 300;
 export const LOAD_TIMEOUT_MS = 10_000;
 const RETRY_DELAY_MS = 5_000;
 const MAX_ATTEMPTS = 3;
+/** Écritures simultanées au plus (la capacité `db` limite les écritures concurrentes). */
+export const MAX_INFLIGHT = 8;
 const PREFS_KEY = 'prefs';
 
 type Entity = CollectionMap[CollectionName];
@@ -49,10 +53,22 @@ export class SyncEngine {
   /** Dernière version connue du magasin, par clé `collection/id` (pour revenir en arrière). */
   private readonly shadow = new Map<string, Entity>();
   private shadowPrefs: UserPrefs | null = null;
+  /**
+   * Préférences confirmées par le magasin (instantané `fromCache: false`). Avant cela, aucune
+   * écriture des préférences ne part (`set` remplacerait le document entier) : les
+   * modifications locales sont gardées sous forme de correctifs et rejouées sur la version
+   * confirmée (contrat `db` : ne jamais écrire avant qu'une lecture ait répondu).
+   */
+  private prefsConfirmed = false;
+  /** Préférences illisibles (erreur d'abonnement) : elles restent locales pour cette visite. */
+  private prefsBlocked = false;
+  private earlyPrefsPatches: Patch[] = [];
   private readonly delivered = new Set<string>();
   private readonly confirmedParts = new Set<string>();
   private readonly unsubscribes: Unsubscribe[] = [];
   private timer: ReturnType<typeof setTimeout> | null = null;
+  /** Des écritures attendent une place libre (plafond `MAX_INFLIGHT`). */
+  private backlog = false;
   private ready = false;
   private lastPendingCount = 0;
 
@@ -68,7 +84,7 @@ export class SyncEngine {
         this.storage.subscribe(
           collection,
           (snap) => {
-            this.applyCollection(collection, snap.entities as Entity[]);
+            this.applyCollection(collection, snap.entities);
             this.markDelivered(collection, snap.fromCache);
           },
           (error) => this.host.onFatal(error),
@@ -78,11 +94,17 @@ export class SyncEngine {
     this.unsubscribes.push(
       this.storage.subscribePrefs(
         (snap) => {
-          this.applyPrefs(snap.prefs);
+          this.applyPrefs(snap.prefs, snap.fromCache);
           this.markDelivered(PREFS_KEY, snap.fromCache);
         },
-        // Préférences illisibles : on continue avec les valeurs par défaut.
-        () => this.markDelivered(PREFS_KEY, false),
+        // Préférences illisibles : on continue avec les valeurs locales, sans jamais les écrire.
+        () => {
+          this.prefsBlocked = true;
+          this.pending.delete(PREFS_KEY);
+          this.earlyPrefsPatches = [];
+          this.reportPending();
+          this.markDelivered(PREFS_KEY, false);
+        },
       ),
     );
   }
@@ -141,11 +163,29 @@ export class SyncEngine {
       if (this.isBusy(key)) next[id] = mine;
       else changed = true;
     }
-    if (changed) this.host.applyRemote({ [collection]: next } as Partial<Data>);
+    if (changed) this.host.applyRemote({ [collection]: next });
   }
 
-  private applyPrefs(prefs: UserPrefs | null): void {
+  private applyPrefs(prefs: UserPrefs | null, fromCache: boolean): void {
     this.shadowPrefs = prefs;
+    if (!fromCache && !this.prefsConfirmed) {
+      this.prefsConfirmed = true;
+      if (this.earlyPrefsPatches.length > 0) {
+        // Rejoue les modifications faites avant la confirmation sur la version du magasin.
+        const base = prefs ?? DEFAULT_PREFS;
+        let merged: UserPrefs = base;
+        try {
+          merged = applyPatches(base, this.earlyPrefsPatches);
+        } catch {
+          merged = base;
+        }
+        this.earlyPrefsPatches = [];
+        this.host.applyRemote({ prefs: merged });
+        if (merged !== base) this.schedule(WRITE_DEBOUNCE_MS);
+        else this.pending.delete(PREFS_KEY);
+        return;
+      }
+    }
     if (!prefs || this.isBusy(PREFS_KEY)) return;
     if (!sameJson(this.host.getData().prefs, prefs)) this.host.applyRemote({ prefs });
   }
@@ -156,7 +196,10 @@ export class SyncEngine {
     this.schedule(WRITE_DEBOUNCE_MS);
   }
 
-  markPrefsDirty(): void {
+  /** @param patches correctifs immer relatifs à `prefs` (rejoués si la lecture n'a pas encore répondu). */
+  markPrefsDirty(patches: readonly Patch[] = []): void {
+    if (this.prefsBlocked) return;
+    if (!this.prefsConfirmed) this.earlyPrefsPatches.push(...patches);
     this.pending.add(PREFS_KEY);
     this.schedule(WRITE_DEBOUNCE_MS);
   }
@@ -180,8 +223,15 @@ export class SyncEngine {
 
   /** Envoie tout ce qui est en attente et n'est pas déjà en cours d'écriture. */
   flush(): void {
+    this.backlog = false;
     for (const key of [...this.pending]) {
       if (this.inflight.has(key)) continue;
+      if (key === PREFS_KEY && !this.prefsConfirmed) continue;
+      if (this.inflight.size >= MAX_INFLIGHT) {
+        // Le reste part dès qu'une écriture se termine (suppression d'un gros tableau, import…).
+        this.backlog = true;
+        break;
+      }
       this.pending.delete(key);
       this.inflight.add(key);
       void this.write(key).then(
@@ -204,7 +254,7 @@ export class SyncEngine {
     this.inflight.delete(key);
     this.attempts.delete(key);
     // Modifié de nouveau pendant l'envoi : repartir.
-    if (this.pending.has(key)) this.schedule(0);
+    if (this.pending.has(key) || this.backlog) this.schedule(0);
     else this.reportPending();
   }
 
@@ -224,6 +274,7 @@ export class SyncEngine {
     }
     // Refus définitif : revenir à la dernière version connue, sauf si l'utilisateur a remodifié.
     if (!this.pending.has(key)) this.revert(key);
+    if (this.backlog) this.schedule(0);
     this.reportPending();
     this.host.onWriteRejected(error, key === PREFS_KEY ? 'prefs' : (key.split('/')[0] as CollectionName));
   }
@@ -238,7 +289,7 @@ export class SyncEngine {
     const known = this.shadow.get(key);
     if (known) map[id] = known;
     else delete map[id];
-    this.host.applyRemote({ [collection]: map } as Partial<Data>);
+    this.host.applyRemote({ [collection]: map });
   }
 
   /** Tests : vrai s'il reste des écritures en attente ou en cours. */
