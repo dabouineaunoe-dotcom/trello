@@ -1,0 +1,6 @@
+node_modules
+dist
+coverage
+e2e/.artifacts
+*.local
+.DS_Store
