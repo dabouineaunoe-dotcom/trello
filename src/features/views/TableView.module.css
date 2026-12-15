@@ -48,7 +48,7 @@
 .th {
   position: sticky;
   top: 0;
-  z-index: 2;
+  z-index: var(--z-raised-2);
   padding: 0;
   background: var(--surface-muted);
   box-shadow: inset 0 -1px 0 var(--border);
@@ -58,7 +58,7 @@
 
 .titleHead {
   left: 0;
-  z-index: 3;
+  z-index: var(--z-raised-3);
 }
 
 .sortButton {
@@ -124,7 +124,7 @@
 .titleCell {
   position: sticky;
   left: 0;
-  z-index: 1;
+  z-index: var(--z-raised);
   width: 320px;
   min-width: 220px;
   max-width: 360px;

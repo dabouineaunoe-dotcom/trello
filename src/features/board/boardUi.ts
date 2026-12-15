@@ -18,6 +18,8 @@ export interface QuickEditState {
 export interface ComposerState {
   listId: ID;
   position: 'top' | 'bottom';
+  /** Formulaire ouvert juste sous cette carte (raccourci `n` sur une carte survolée). */
+  afterCardId?: ID;
 }
 
 interface BoardUiState {
@@ -59,7 +61,8 @@ export const boardUi = {
   hover: (cardId: ID | null) => {
     if (useBoardUi.getState().hoveredCardId !== cardId) set({ hoveredCardId: cardId });
   },
-  openComposer: (listId: ID, position: 'top' | 'bottom' = 'bottom') => set({ composer: { listId, position } }),
+  openComposer: (listId: ID, position: 'top' | 'bottom' = 'bottom', afterCardId?: ID) =>
+    set({ composer: afterCardId ? { listId, position, afterCardId } : { listId, position } }),
   closeComposer: () => set({ composer: null }),
   setDraft: (listId: ID, text: string) => set({ drafts: { ...useBoardUi.getState().drafts, [listId]: text } }),
   openQuickEdit: (cardId: ID, screen: QuickEditScreen = 'main', point?: { x: number; y: number }) => {

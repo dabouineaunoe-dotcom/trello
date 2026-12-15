@@ -61,7 +61,20 @@
   position: absolute;
   top: var(--space-3);
   right: var(--space-3);
-  z-index: 2;
+  z-index: var(--z-raised-2);
+  isolation: isolate;
+}
+
+/* Pastille dépolie derrière le ✕ : il reste lisible sur une couverture de carte ou sur un contenu
+   qui défile dessous (plein écran mobile). Invisible sur la surface nue d'une modale classique. */
+.close::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  border-radius: inherit;
+  background: color-mix(in srgb, var(--surface) 84%, transparent);
+  backdrop-filter: blur(8px);
 }
 
 .body {
@@ -119,6 +132,7 @@
     max-width: none;
     height: 100dvh;
     max-height: 100dvh;
+    padding: var(--safe-top) var(--safe-right) 0 var(--safe-left);
     border-radius: 0;
     animation-name: rise;
   }
@@ -131,6 +145,7 @@
   .modal.sm {
     height: auto;
     max-width: 400px;
+    padding: 0;
     border-radius: var(--radius-xl);
     animation-name: enter;
   }
@@ -150,7 +165,7 @@
   }
 
   .footer {
-    padding: var(--space-3) var(--space-4) calc(var(--space-3) + env(safe-area-inset-bottom, 0px));
+    padding: var(--space-3) var(--space-4) calc(var(--space-3) + var(--safe-bottom));
   }
 
   .footer > * {
@@ -158,8 +173,20 @@
   }
 
   .close {
+    top: calc(var(--space-2) + var(--safe-top));
+    right: calc(var(--space-2) + var(--safe-right));
+  }
+  .modal.sm .close {
     top: var(--space-2);
     right: var(--space-2);
+  }
+
+  /* Sans pied de page, c'est le corps qui dégage la barre d'accueil. */
+  .body:last-child {
+    padding-bottom: var(--safe-bottom);
+  }
+  .modal.sm .body:last-child {
+    padding-bottom: 0;
   }
 }
 

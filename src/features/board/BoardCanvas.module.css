@@ -27,6 +27,13 @@
   scroll-snap-type: none;
 }
 
+/* Téléphone en paysage / tablette sans barre d'onglets : la barre d'accueil ne masque pas le bas des listes. */
+@media (min-width: 640px) {
+  .canvas {
+    padding-bottom: max(var(--space-4), var(--safe-bottom));
+  }
+}
+
 @media (max-width: 639.98px) {
   .canvas {
     gap: var(--space-2);

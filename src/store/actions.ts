@@ -19,14 +19,16 @@ import * as lists from './logic/lists';
 import * as members from './logic/members';
 import * as prefs from './logic/prefs';
 import type { Ctx, Data } from './state';
+import { selectBoard } from './selectors';
 import { commit, useStore } from './store';
 import { serializeBundle } from '@/lib/bundle';
 import { EMPTY_FILTER } from '@/lib/factories';
 import { buildExampleBoard } from '@/lib/templates';
-import { ImportError, parseImport } from '@/lib/trelloImport';
 import { getPlatform, isPlatformReady } from '@/platform';
+import type * as TrelloImport from '@/lib/trelloImport';
 import type { CardFilter, ID } from '@/types';
 
+type TrelloImportModule = typeof TrelloImport;
 type Logic<A extends unknown[], R> = (d: Data, ctx: Ctx, ...args: A) => R;
 
 /** Lie une fonction métier pure au store. */
@@ -36,17 +38,26 @@ function bind<A extends unknown[], R>(fn: Logic<A, R>, undo?: string): (...args:
 
 export type ImportResult = { ok: true; boardId: ID } | { ok: false; message: string };
 
-/** Importe un export JSON (Trello ou Flowboard) : crée le tableau complet. */
-function importFromJson(text: string): ImportResult {
+/**
+ * Importe un export JSON (Trello ou Flowboard) : crée le tableau complet. Asynchrone : le
+ * convertisseur (`lib/trelloImport`) n'est chargé qu'au premier import (découpage du paquet).
+ */
+async function importFromJson(text: string): Promise<ImportResult> {
+  let mod: TrelloImportModule;
+  try {
+    mod = await import('@/lib/trelloImport');
+  } catch {
+    return { ok: false, message: 'L’import n’a pas pu être chargé. Vérifiez la connexion et réessayez.' };
+  }
   const state = useStore.getState();
   const local = isPlatformReady() ? getPlatform().identity.local : undefined;
   try {
-    const bundle = parseImport(text, { ownerId: state.me.id, people: local ? 'keep' : 'drop' });
+    const bundle = mod.parseImport(text, { ownerId: state.me.id, people: local ? 'keep' : 'drop' });
     if (bundle.people?.length) local?.adopt(bundle.people);
     const boardId = commit((d, ctx) => boards.importBundle(d, ctx, bundle));
     return boardId ? { ok: true, boardId } : { ok: false, message: 'Import impossible : vous n’avez pas les droits d’écriture.' };
   } catch (e) {
-    return { ok: false, message: e instanceof ImportError ? e.message : 'Ce fichier n’a pas pu être importé.' };
+    return { ok: false, message: e instanceof mod.ImportError ? e.message : 'Ce fichier n’a pas pu être importé.' };
   }
 }
 
@@ -58,7 +69,10 @@ function loadExample(): ID | null | undefined {
 
 /** JSON d'export d'un tableau (fichiers joints embarqués), ou `null` s'il n'existe pas. */
 function exportBoard(boardId: ID): string | null {
-  const bundle = boards.collectBundle(useStore.getState(), boardId);
+  const state = useStore.getState();
+  // Un tableau privé n'existe pas pour un non-membre (SPEC §5.7) : rien à exporter.
+  if (!selectBoard(state, boardId)) return null;
+  const bundle = boards.collectBundle(state, boardId);
   return bundle ? serializeBundle(bundle) : null;
 }
 
@@ -122,7 +136,8 @@ export const actions = {
   archiveList: (listId: ID) => commit((d, ctx) => lists.setListArchived(d, ctx, listId, true), { undo: 'Liste archivée' }),
   restoreList: (listId: ID) => commit((d, ctx) => lists.setListArchived(d, ctx, listId, false)),
   deleteList: bind(lists.deleteList, 'Liste supprimée'),
-  setListCollapsed: bind(lists.setListCollapsed),
+  /** Repli d'une liste : préférence d'affichage privée (voir `useListCollapsed`). */
+  setListCollapsed: bind(prefs.setListCollapsed),
   setListColor: bind(lists.setListColor),
   sortList: bind(lists.sortList, 'Liste triée'),
   moveAllCards: bind(lists.moveAllCards, 'Cartes déplacées'),

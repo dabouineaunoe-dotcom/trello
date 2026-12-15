@@ -39,6 +39,7 @@ export function normalizePrefs(raw: unknown): UserPrefs {
       hiddenCalendarIds: list(planner.hiddenCalendarIds, (x) => (typeof x === 'string' ? x : null)),
     },
     calendarOverlay: bool(raw.calendarOverlay),
+    collapsedListIds: keys(raw.collapsedListIds).slice(0, 500),
   };
   if (typeof planner.defaultCalendarId === 'string') prefs.planner.defaultCalendarId = planner.defaultCalendarId;
   return prefs;

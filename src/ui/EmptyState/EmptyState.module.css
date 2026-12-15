@@ -94,16 +94,16 @@
 }
 
 .glass .art {
-  color: #fff;
+  color: var(--on-glass);
 }
 
 .glass .icon {
   background: var(--glass);
-  color: #fff;
+  color: var(--on-glass);
 }
 
 .glass .title {
-  color: #fff;
+  color: var(--on-glass);
 }
 
 .glass .description {

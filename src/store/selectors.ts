@@ -8,7 +8,7 @@ import type { AppState } from './state';
 import { cardMatchesFilter, isFilterActive } from '@/lib/filters';
 import { EMPTY_FILTER } from '@/lib/factories';
 import { sortByPos } from '@/lib/positions';
-import { boardCan, canViewBoard, roleOf } from '@/lib/permissions';
+import { boardAllows, canViewBoard, roleOf } from '@/lib/permissions';
 import type { Board, BoardRole, BoardViewKind, Card, CardFilter, ID, List, Permission } from '@/types';
 
 // --------------------------------------------------------------------------------- index
@@ -87,7 +87,7 @@ export const selectRecentBoards = (s: AppState): readonly Board[] => pickRecent(
  */
 export function selectCan(s: AppState, boardId: ID | undefined, permission: Permission): boolean {
   const board = boardId ? s.boards[boardId] : undefined;
-  return board !== undefined && !s.sync.readOnly && boardCan(board, s.me.id, permission);
+  return board !== undefined && !s.sync.readOnly && boardAllows(board, s.me.id, permission);
 }
 
 /** Rôle de l'utilisateur courant sur le tableau ; `undefined` s'il n'en est pas membre. */
@@ -193,10 +193,13 @@ export const selectTemplateCards = keyed(
   (s, boardId) => selectBoardCards(s, boardId).filter((c) => c.isTemplate),
 );
 
-/** Cartes liées à une carte (« Cartes liées », des deux côtés), cartes supprimées ignorées. */
+/**
+ * Cartes liées à une carte (« Cartes liées », des deux côtés), cartes supprimées ignorées. Une
+ * carte d'un tableau privé dont on n'est pas membre n'apparaît jamais (SPEC §5.7).
+ */
 export const selectLinkedCards = keyed(
-  (s, cardId) => [s.cards[cardId]?.linkedCardIds, s.cards],
-  (s, cardId) => (s.cards[cardId]?.linkedCardIds ?? EMPTY).map((id) => s.cards[id]).filter((c): c is Card => c !== undefined),
+  (s, cardId) => [s.cards[cardId]?.linkedCardIds, s.cards, s.boards, s.me.id],
+  (s, cardId) => (s.cards[cardId]?.linkedCardIds ?? EMPTY).map((id) => selectCard(s, id)).filter((c): c is Card => c !== undefined),
 );
 
 /**

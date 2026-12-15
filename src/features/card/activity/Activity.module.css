@@ -119,3 +119,11 @@
   font-size: var(--text-sm);
   color: var(--text-muted);
 }
+
+/* Tactile : « Modifier » / « Supprimer » gardent leur aspect de lien mais gagnent une cible de 36 px. */
+@media (pointer: coarse) {
+  .linkButton {
+    padding-block: var(--space-2);
+    margin-block: calc(var(--space-1) * -1);
+  }
+}

@@ -96,12 +96,6 @@ export function deleteList(d: Data, ctx: Ctx, listId: ID): void {
   log(d, ctx, list.boardId, 'list.delete', { list: list.title });
 }
 
-export function setListCollapsed(d: Data, ctx: Ctx, listId: ID, collapsed: boolean): void {
-  if (!allowList(d, ctx, listId)) return;
-  const list = d.lists[listId];
-  if (list) list.collapsed = collapsed;
-}
-
 export function setListColor(d: Data, ctx: Ctx, listId: ID, color: LabelColor | null): void {
   if (!allowList(d, ctx, listId)) return;
   const list = d.lists[listId];

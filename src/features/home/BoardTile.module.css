@@ -110,8 +110,8 @@
 }
 
 .starred svg {
-  fill: var(--label-yellow-base);
-  color: var(--label-yellow-base);
+  fill: var(--star);
+  color: var(--star);
 }
 
 .star:focus-visible {

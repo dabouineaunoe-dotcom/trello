@@ -9,7 +9,7 @@ import { isLabelColor } from './colors';
 import { nowISO, parseDate } from './dates';
 import { makeBoard, makeCard, makeList } from './factories';
 import { newId } from './ids';
-import { isSafeHttpsUrl } from './markdown';
+import { isSafeHttpsUrl } from './urls';
 import { POSITION_STEP } from './positions';
 import type {
   Attachment,

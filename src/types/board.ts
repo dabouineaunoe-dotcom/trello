@@ -119,6 +119,7 @@ export interface List {
   title: string;
   pos: number;
   archived: boolean;
+  /** Hérité (SPEC §4) : n'est plus lu ni écrit ; le repli est une préférence privée (`UserPrefs.collapsedListIds`). */
   collapsed: boolean;
   /** Clé de couleur d'étiquette (`LabelColor`) ; absent = neutre. */
   color?: string;

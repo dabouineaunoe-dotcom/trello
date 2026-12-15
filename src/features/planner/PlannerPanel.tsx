@@ -73,8 +73,8 @@ export function PlannerPanel() {
             title={pendingTitle ? `Planifier « ${pendingTitle} »` : 'Votre semaine, à côté de vos cartes'}
             description={
               kind === 'google'
-                ? 'Connectez votre compte Google pour voir vos événements, en créer et glisser vos cartes sur des créneaux de travail.'
-                : 'Connectez Google Agenda pour voir vos événements, en créer et glisser vos cartes sur des créneaux de travail. L’accès vous sera demandé une fois.'
+                ? 'Connectez votre compte Google pour voir vos événements, en créer et planifier vos cartes sur des créneaux de travail.'
+                : 'Connectez Google Agenda pour voir vos événements, en créer et planifier vos cartes sur des créneaux de travail. L’accès vous sera demandé une fois.'
             }
             actions={
               <Button variant="primary" onClick={connect}>

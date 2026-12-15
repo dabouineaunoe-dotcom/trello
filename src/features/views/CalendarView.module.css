@@ -40,7 +40,10 @@
 }
 
 .undated {
-  padding: 2px var(--space-2);
+  display: inline-flex;
+  align-items: center;
+  min-height: var(--control-sm);
+  padding: 0 var(--space-3);
   border-radius: var(--radius-pill);
   background: var(--glass);
   color: var(--on-glass);
@@ -54,13 +57,14 @@
   display: inline-flex;
   align-items: center;
   gap: var(--space-2);
-  min-height: var(--control-md);
-  padding: 0 var(--space-3);
+  min-height: var(--control-sm);
+  padding: 0 var(--space-3) 0 var(--space-2);
   border-radius: var(--radius-md);
   background: var(--glass);
+  box-shadow: inset 0 0 0 1px var(--glass-border);
   color: var(--on-glass);
   font-size: var(--text-sm);
-  font-weight: var(--weight-medium);
+  font-weight: var(--weight-semibold);
 }
 
 .overlayError {
@@ -526,5 +530,19 @@
   }
   .dayWeek .chipTime {
     display: inline;
+  }
+}
+
+/* Tactile : le « + » d'un jour n'attend pas un survol qui n'existe pas, et offre une vraie cible. */
+@media (hover: none) {
+  .addButton {
+    opacity: 1;
+  }
+}
+
+@media (max-width: 639.98px) {
+  .dayWeek .addButton {
+    width: var(--control-sm);
+    height: var(--control-sm);
   }
 }

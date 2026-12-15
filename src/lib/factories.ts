@@ -66,6 +66,7 @@ export const DEFAULT_PREFS: UserPrefs = {
   boardViews: {},
   planner: { open: false, range: 'week', hiddenCalendarIds: [] },
   calendarOverlay: false,
+  collapsedListIds: [],
 };
 
 export const EMPTY_FILTER: CardFilter = {

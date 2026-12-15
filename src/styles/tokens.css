@@ -55,6 +55,7 @@
   --radius-xl: 16px;
   --radius-2xl: 20px;
   --radius-pill: 999px;
+  --radius-round: 50%;
 
   /* ---- Dimensions ---- */
   --control-sm: 28px;
@@ -67,9 +68,19 @@
   --list-w: 272px;
   --modal-card-w: 768px;
   --popover-w: 304px;
+  /* Zones de sécurité (encoche, barre d'accueil) : 0 hors des écrans concernés. */
+  --safe-top: env(safe-area-inset-top, 0px);
+  --safe-right: env(safe-area-inset-right, 0px);
+  --safe-bottom: env(safe-area-inset-bottom, 0px);
+  --safe-left: env(safe-area-inset-left, 0px);
 
   /* ---- Empilement ---- */
   --z-base: 0;
+  /* Empilement local à un composant (en-têtes collants d'une grille, poignées…) : 1 à 4, jamais plus. */
+  --z-raised: 1;
+  --z-raised-2: 2;
+  --z-raised-3: 3;
+  --z-raised-4: 4;
   --z-sticky: 10;
   --z-topbar: 100;
   --z-tabbar: 100;
@@ -107,6 +118,20 @@
   --on-glass: #ffffff;
   --on-glass-muted: rgba(255, 255, 255, 0.78);
   --glass-blur: saturate(140%) blur(14px);
+  /* Élément « plein » posé sur le verre (onglet actif, bouton enfoncé, « Créer ») : blanc + encre. */
+  --glass-solid: #ffffff;
+  --glass-solid-hover: #efecff;
+  --on-glass-solid: #2a2466;
+  --glass-hairline: rgba(255, 255, 255, 0.1);
+  --glass-tint: rgba(255, 255, 255, 0.16);
+  --glass-tint-hover: rgba(255, 255, 255, 0.24);
+  --shadow-glass-solid: 0 1px 3px rgba(10, 8, 40, 0.25);
+  /* Texte posé sur un aplat coloré (bouton danger, coche, avatar). */
+  --on-solid: #ffffff;
+  /* Étoile des favoris : la même partout (accueil, barre latérale, en-tête, sélecteur). */
+  --star: #f2b93b;
+  /* Voile d'un avatar : garantit le contraste AA du blanc sur toute couleur de membre. */
+  --avatar-veil: rgba(10, 8, 40, 0.26);
 
   /* ---- Étiquettes : 10 teintes × 3 nuances (identiques à src/lib/colors.ts) ---- */
   --label-green-light: #c9f2dc; --label-green-light-fg: #0f4a30;
@@ -220,6 +245,20 @@
   --drop-zone-border: rgba(90, 70, 224, 0.45);
 
   --scrim: rgba(22, 18, 54, 0.48);
+  /* Surfaces inversées (toast, infobulle) */
+  --inverse-surface: #1c1a33;
+  --inverse-text: #ffffff;
+  --inverse-text-muted: rgba(255, 255, 255, 0.7);
+  --inverse-hover: rgba(255, 255, 255, 0.14);
+  --inverse-active: rgba(255, 255, 255, 0.24);
+  --inverse-accent: #cfc8ff;
+  --inverse-success: #6fe0b0;
+  --inverse-danger: #ff9c93;
+  --tooltip-bg: #1c1a33;
+  --tooltip-text: #ffffff;
+  --tooltip-kbd: rgba(255, 255, 255, 0.16);
+  --on-status-solid: #ffffff;
+  --on-warning-solid: #2b1d00;
   --skeleton-a: #e9e6f5;
   --skeleton-b: #f4f2fb;
 
@@ -290,6 +329,19 @@
   --drop-zone-border: rgba(169, 157, 255, 0.5);
 
   --scrim: rgba(4, 3, 14, 0.66);
+  --inverse-surface: #2d2b48;
+  --inverse-text: #ffffff;
+  --inverse-text-muted: rgba(255, 255, 255, 0.7);
+  --inverse-hover: rgba(255, 255, 255, 0.14);
+  --inverse-active: rgba(255, 255, 255, 0.24);
+  --inverse-accent: #cfc8ff;
+  --inverse-success: #6fe0b0;
+  --inverse-danger: #ff9c93;
+  --tooltip-bg: #eeedf9;
+  --tooltip-text: #17162a;
+  --tooltip-kbd: rgba(20, 18, 50, 0.12);
+  --on-status-solid: #14131f;
+  --on-warning-solid: #14131f;
   --skeleton-a: #23213a;
   --skeleton-b: #2d2b48;
 

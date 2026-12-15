@@ -6,9 +6,9 @@
   flex: none;
   width: var(--av);
   height: var(--av);
-  border-radius: 50%;
+  border-radius: var(--radius-round);
   overflow: hidden;
-  color: #fff;
+  color: var(--on-solid);
   font-family: var(--font-display);
   font-size: max(9px, calc(var(--av) * 0.4));
   font-weight: var(--weight-bold);
@@ -16,7 +16,7 @@
   letter-spacing: 0.01em;
   user-select: none;
   /* voile sombre léger : garantit le contraste du blanc sur toute couleur de membre */
-  background-image: linear-gradient(rgba(10, 8, 40, 0.12), rgba(10, 8, 40, 0.12));
+  background-image: linear-gradient(var(--avatar-veil), var(--avatar-veil));
 }
 
 .xs {
@@ -63,10 +63,10 @@
 }
 
 .onGlass {
-  --avatar-ring: rgba(255, 255, 255, 0.55);
+  --avatar-ring: color-mix(in srgb, var(--on-glass) 55%, transparent);
 }
 
 .onGlass .more {
-  background: #fff;
-  color: #2a2466;
+  background: var(--glass-solid);
+  color: var(--on-glass-solid);
 }

@@ -115,13 +115,13 @@
 .segmented .tab,
 .glass .tab {
   height: calc(var(--control-md) - 6px);
-  border-radius: 7px;
+  border-radius: calc(var(--radius-card) - 3px);
 }
 
 .segmented.sm .tab,
 .glass.sm .tab {
   height: calc(var(--control-sm) - 6px);
-  border-radius: 5px;
+  border-radius: calc(var(--radius-md) - 3px);
 }
 
 .segmented .tab:hover:not(:disabled):not(.selected) {
@@ -146,18 +146,18 @@
 }
 
 .glass .tab:hover:not(:disabled):not(.selected) {
-  color: #fff;
+  color: var(--on-glass);
   background: var(--glass);
 }
 
 .glass .selected {
-  background: #fff;
-  color: #2a2466;
-  box-shadow: 0 1px 3px rgba(10, 8, 40, 0.25);
+  background: var(--glass-solid);
+  color: var(--on-glass-solid);
+  box-shadow: var(--shadow-glass-solid);
 }
 
 .glass .tab:focus-visible {
-  outline-color: #fff;
+  outline-color: var(--on-glass);
 }
 
 @media (max-width: 639.98px) {
@@ -167,5 +167,25 @@
   .iconOnlyOnMobile .tab {
     min-width: calc(var(--control-md) - 6px);
     padding: 0 var(--space-2);
+  }
+}
+
+/* Dans une barre d'outils déclarée `container: toolbar / inline-size` (en-tête de tableau). */
+@container toolbar (max-width: 800px) {
+  .iconOnlyOnMobile .label {
+    display: none;
+  }
+  .iconOnlyOnMobile .tab {
+    min-width: calc(var(--control-md) - 6px);
+    padding: 0 var(--space-2);
+  }
+}
+
+/* Pointeur grossier : les onglets segmentés gardent une cible d'au moins 36 px. */
+@media (pointer: coarse) {
+  .segmented.sm .tab,
+  .glass.sm .tab {
+    height: calc(var(--control-md) - 6px);
+    min-width: calc(var(--control-md) - 6px);
   }
 }

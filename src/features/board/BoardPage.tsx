@@ -1,15 +1,18 @@
-import { useEffect } from 'react';
+import { lazy, Suspense, useEffect } from 'react';
 import { BoardCanvas } from './BoardCanvas';
 import { BoardNotice } from './BoardNotice';
 import styles from './BoardPage.module.css';
-import { boardUi } from './boardUi';
+import { boardUi, useBoardUi } from './boardUi';
 import { QuickEdit } from './card/QuickEdit';
 import { BoardHeader } from './header/BoardHeader';
-import { BoardMenu } from './menu/BoardMenu';
 import { useBoardShortcuts } from './useBoardShortcuts';
-import { CalendarView } from '@/features/views/CalendarView';
-import { TableView } from '@/features/views/TableView';
 import { useBoard, useBoardView } from '@/store';
+import { Spinner } from '@/ui';
+
+// Vues secondaires et menu du tableau : chargés à la demande (découpage du paquet).
+const TableView = lazy(() => import('@/features/views/TableView').then((m) => ({ default: m.TableView })));
+const CalendarView = lazy(() => import('@/features/views/CalendarView').then((m) => ({ default: m.CalendarView })));
+const BoardMenu = lazy(() => import('./menu/BoardMenu').then((m) => ({ default: m.BoardMenu })));
 
 /**
  * Page d'un tableau : en-tête, vue choisie (Tableau · Table · Calendrier), édition rapide et menu.
@@ -18,8 +21,14 @@ import { useBoard, useBoardView } from '@/store';
 export function BoardPage({ boardId }: { boardId: string }) {
   const board = useBoard(boardId);
   const view = useBoardView(boardId);
+  const menuOpen = useBoardUi((s) => s.menuOpen);
   useBoardShortcuts(boardId, view, board?.closed ?? false);
   useEffect(() => () => boardUi.reset(), [boardId]);
+  // Changer de vue referme le menu latéral, l'édition rapide et le filtre.
+  useEffect(() => {
+    boardUi.closeMenu();
+    boardUi.closeQuickEdit();
+  }, [view]);
   if (!board) return null;
 
   return (
@@ -28,11 +37,18 @@ export function BoardPage({ boardId }: { boardId: string }) {
       <BoardNotice board={board} />
       <div className={styles.view} role="tabpanel" id={`vue-${board.id}-panel-${view}`} aria-labelledby={`vue-${board.id}-tab-${view}`}>
         {view === 'board' ? <BoardCanvas board={board} /> : null}
-        {view === 'table' ? <TableView boardId={board.id} /> : null}
-        {view === 'calendar' ? <CalendarView boardId={board.id} /> : null}
+        {view !== 'board' ? (
+          <Suspense fallback={<Spinner />}>
+            {view === 'table' ? <TableView boardId={board.id} /> : <CalendarView boardId={board.id} />}
+          </Suspense>
+        ) : null}
       </div>
       <QuickEdit boardId={board.id} />
-      <BoardMenu board={board} />
+      {menuOpen ? (
+        <Suspense fallback={null}>
+          <BoardMenu board={board} />
+        </Suspense>
+      ) : null}
     </div>
   );
 }

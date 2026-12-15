@@ -2,7 +2,7 @@ import type { Ctx, Data } from '../state';
 import { allowCard, deny, log, toggleIn, touchCard } from './helpers';
 import { newId } from '@/lib/ids';
 import { parseFlowboardLink } from '@/lib/links';
-import { isSafeHttpsUrl } from '@/lib/markdown';
+import { isSafeHttpsUrl } from '@/lib/urls';
 import { canViewBoard } from '@/lib/permissions';
 import type { Attachment, Card, ID } from '@/types';
 

@@ -46,7 +46,7 @@
 }
 
 .round {
-  border-radius: 50%;
+  border-radius: var(--radius-round);
 }
 
 .ghost:hover:not(:disabled) {
@@ -106,5 +106,5 @@
   background: var(--glass-hover);
 }
 .glass:focus-visible {
-  outline-color: #fff;
+  outline-color: var(--on-glass);
 }

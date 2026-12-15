@@ -38,7 +38,7 @@
   display: block;
   width: 44px;
   height: 12px;
-  border-radius: 6px;
+  border-radius: var(--radius-sm);
   background: var(--brand-gradient);
   animation: flow 1.5s var(--ease-in-out) infinite;
 }

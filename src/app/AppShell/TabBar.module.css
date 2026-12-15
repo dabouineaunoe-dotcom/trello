@@ -4,8 +4,8 @@
   z-index: var(--z-tabbar);
   display: grid;
   grid-template-columns: repeat(4, 1fr);
-  height: calc(var(--tabbar-h) + env(safe-area-inset-bottom, 0px));
-  padding-bottom: env(safe-area-inset-bottom, 0px);
+  height: calc(var(--tabbar-h) + var(--safe-bottom));
+  padding: 0 var(--safe-right) var(--safe-bottom) var(--safe-left);
   background: var(--surface);
   box-shadow: 0 -1px 0 var(--border);
 }
@@ -40,7 +40,7 @@
   top: 0;
   width: 28px;
   height: 3px;
-  border-radius: 0 0 3px 3px;
+  border-radius: 0 0 var(--radius-xs) var(--radius-xs);
   background: var(--accent);
   transform: scaleX(0);
   transition: transform var(--dur-base) var(--ease-out);

@@ -7,7 +7,8 @@
   bottom: 0;
   display: flex;
   flex-direction: column;
-  width: min(360px, 100%);
+  width: min(calc(360px + var(--safe-right)), 100%);
+  padding-right: var(--safe-right);
   background: var(--surface-raised);
   color: var(--text);
   box-shadow: var(--shadow-modal);
@@ -109,6 +110,10 @@
     position: fixed;
     z-index: var(--z-overlay);
     width: 100%;
+    padding: var(--safe-top) var(--safe-right) 0 var(--safe-left);
     border-left: 0;
+  }
+  .body {
+    padding-bottom: calc(var(--space-6) + var(--safe-bottom));
   }
 }

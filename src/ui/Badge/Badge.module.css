@@ -61,11 +61,12 @@
 
 .solid {
   background: var(--b-solid);
-  color: #fff;
+  color: var(--on-status-solid);
 }
 
-[data-theme='dark'] .solid {
-  color: #14131f;
+/* L'ambre est trop clair pour du blanc (3,6:1) : encre sombre. */
+.solid.warning {
+  color: var(--on-warning-solid);
 }
 
 .plain {

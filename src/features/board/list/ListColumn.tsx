@@ -1,7 +1,7 @@
 import { SortableContext, useSortable, verticalListSortingStrategy } from '@dnd-kit/sortable';
 import { CSS } from '@dnd-kit/utilities';
 import { ChevronsLeftRight, Plus } from 'lucide-react';
-import { memo, type CSSProperties, type KeyboardEventHandler } from 'react';
+import { Fragment, memo, type CSSProperties, type KeyboardEventHandler } from 'react';
 import { CardComposer } from './CardComposer';
 import { ListHeader } from './ListHeader';
 import styles from './ListColumn.module.css';
@@ -9,7 +9,7 @@ import { boardUi, useBoardUi } from '../boardUi';
 import { SortableCard } from '../card/SortableCard';
 import { listDndId } from '../dnd/dndLogic';
 import { isLabelColor } from '@/lib/colors';
-import { actions } from '@/store';
+import { actions, useListCollapsed } from '@/store';
 import type { Board, Card, List } from '@/types';
 import { cx } from '@/ui';
 
@@ -33,7 +33,11 @@ export const ListColumn = memo(function ListColumn({ list, board, cards, total, 
     disabled: !canEditBoard,
     attributes: { roleDescription: 'liste déplaçable' },
   });
+  const collapsed = useListCollapsed(list.id);
   const composer = useBoardUi((s) => (s.composer?.listId === list.id ? s.composer.position : null));
+  const composerAfter = useBoardUi((s) => (s.composer?.listId === list.id ? (s.composer.afterCardId ?? null) : null));
+  // Formulaire « sous la carte » : seulement si cette carte est affichée (sinon, en bas).
+  const afterId = composerAfter && cards.some((c) => c.id === composerAfter) ? composerAfter : null;
   const accent = list.color && isLabelColor(list.color) ? list.color : null;
   const style: CSSProperties = {
     transform: CSS.Translate.toString(sortable.transform),
@@ -46,7 +50,7 @@ export const ListColumn = memo(function ListColumn({ list, board, cards, total, 
   const onKeyDown = keyListener as KeyboardEventHandler<HTMLElement> | undefined;
   const { role: _role, 'aria-pressed': _pressed, ...attributes } = sortable.attributes;
 
-  if (list.collapsed) {
+  if (collapsed) {
     return (
       <section
         ref={(el) => {
@@ -61,7 +65,7 @@ export const ListColumn = memo(function ListColumn({ list, board, cards, total, 
         onKeyDown={onKeyDown}
         {...pointerListeners}
       >
-        <button type="button" className={styles.expand} disabled={!canEditBoard} onClick={() => actions.setListCollapsed(list.id, false)} aria-label={`Déplier la liste ${list.title}`}>
+        <button type="button" className={styles.expand} onClick={() => actions.setListCollapsed(list.id, false)} aria-label={`Déplier la liste ${list.title}`}>
           <ChevronsLeftRight aria-hidden />
         </button>
         <h2 className={styles.verticalTitle}>{list.title}</h2>
@@ -89,10 +93,13 @@ export const ListColumn = memo(function ListColumn({ list, board, cards, total, 
         {composer === 'top' ? <CardComposer listId={list.id} position="top" /> : null}
         <SortableContext id={list.id} items={cards.map((c) => c.id)} strategy={verticalListSortingStrategy}>
           {cards.map((card) => (
-            <SortableCard key={card.id} card={card} board={board} canEdit={canEditCards} />
+            <Fragment key={card.id}>
+              <SortableCard card={card} board={board} canEdit={canEditCards} />
+              {afterId === card.id ? <CardComposer listId={list.id} position="bottom" afterCardId={card.id} /> : null}
+            </Fragment>
           ))}
         </SortableContext>
-        {composer === 'bottom' ? <CardComposer listId={list.id} position="bottom" /> : null}
+        {composer === 'bottom' && !afterId ? <CardComposer listId={list.id} position="bottom" /> : null}
       </div>
       {canEditCards && composer !== 'bottom' ? (
         <footer className={styles.footer}>

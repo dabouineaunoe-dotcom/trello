@@ -1,5 +1,5 @@
 import { SearchX, X } from 'lucide-react';
-import { useEffect, useRef } from 'react';
+import { lazy, Suspense, useEffect, useRef } from 'react';
 import styles from './AppShell.module.css';
 import { LoadingScreen } from './LoadingScreen';
 import { NavDrawer, Sidebar } from './Sidebar';
@@ -10,15 +10,20 @@ import { ErrorBoundary } from '../ErrorBoundary';
 import { navigate, routeHash, type Route } from '../router';
 import { appUi, useAppUi } from '../uiStore';
 import { BoardPage } from '@/features/board/BoardPage';
-import { CardModal } from '@/features/card/CardModal';
 import { CreateBoardDialog } from '@/features/home/CreateBoardDialog';
 import { HomePage } from '@/features/home/HomePage';
-import { PlannerPanel } from '@/features/planner/PlannerPanel';
+// Enregistre « Planifier dans l'agenda » dès le démarrage (le panneau, lui, est chargé à la demande).
+import '@/features/planner/plannerStore';
 import { GlobalSearch } from '@/features/search/GlobalSearch';
 import { ShortcutsHelp } from '@/features/search/ShortcutsHelp';
 import { backgroundCss } from '@/lib/backgrounds';
 import { actions, useBoard, useCard, usePrefs, useSync } from '@/store';
-import { Button, EmptyState, IconButton, Modal, cx, useIsDesktop, useIsMobile } from '@/ui';
+import { Button, EmptyState, IconButton, Modal, Spinner, cx, useIsDesktop, useIsMobile } from '@/ui';
+
+// Découpage du paquet : la fenêtre de carte (Markdown, pièces jointes…) et le Planner se chargent
+// à leur première ouverture.
+const CardModal = lazy(() => import('@/features/card/CardModal').then((m) => ({ default: m.CardModal })));
+const PlannerPanel = lazy(() => import('@/features/planner/PlannerPanel').then((m) => ({ default: m.PlannerPanel })));
 
 export interface AppShellProps {
   route: Route;
@@ -121,7 +126,9 @@ export function AppShell({ route }: AppShellProps) {
               <IconButton className={styles.plannerClose} label="Fermer le Planner" icon={<X />} onClick={() => navigate(mainRoute)} />
             )}
             <ErrorBoundary scope="section" resetKey="planner">
-              <PlannerPanel />
+              <Suspense fallback={<div className={styles.centered}><Spinner /></div>}>
+                <PlannerPanel />
+              </Suspense>
             </ErrorBoundary>
           </aside>
         </>
@@ -132,7 +139,9 @@ export function AppShell({ route }: AppShellProps) {
       {/* Calques globaux */}
       {ready && mainRoute.name === 'card' && card && board ? (
         <ErrorBoundary scope="section" resetKey={hash}>
-          <CardModal key={card.id} cardId={card.id} onClose={() => navigate({ name: 'board', boardId: board.id })} />
+          <Suspense fallback={null}>
+            <CardModal key={card.id} cardId={card.id} onClose={() => navigate({ name: 'board', boardId: board.id })} />
+          </Suspense>
         </ErrorBoundary>
       ) : null}
       <Modal open={mobile && ui.searchOpen} onClose={appUi.closeSearch} ariaLabel="Recherche" title="Recherche" size="md">

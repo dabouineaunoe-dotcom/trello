@@ -1,7 +1,7 @@
 import type { Ctx, Data } from '../state';
 import { newId } from '@/lib/ids';
 import { placeAt, sortByPos } from '@/lib/positions';
-import { boardCan, PERMISSION_DENIED_MESSAGE } from '@/lib/permissions';
+import { boardAllows, boardCan, CLOSED_BOARD_MESSAGE, PERMISSION_DENIED_MESSAGE } from '@/lib/permissions';
 import type { ActivityType, Board, Card, ID, Label, List, Permission } from '@/types';
 
 /** Refuse l'action en cours : elle doit alors ne rien modifier. */
@@ -17,7 +17,8 @@ export function deny(ctx: Ctx, message: string): false {
 export function allow(d: Data, ctx: Ctx, boardId: ID | undefined, permission: Permission): boolean {
   const board = boardId ? d.boards[boardId] : undefined;
   if (!board) return false;
-  return boardCan(board, ctx.me, permission) || deny(ctx, PERMISSION_DENIED_MESSAGE[permission]);
+  if (boardAllows(board, ctx.me, permission)) return true;
+  return deny(ctx, boardCan(board, ctx.me, permission) ? CLOSED_BOARD_MESSAGE : PERMISSION_DENIED_MESSAGE[permission]);
 }
 
 /** `allow` pour une liste (défaut : `board.edit`). */

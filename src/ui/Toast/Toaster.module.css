@@ -1,7 +1,7 @@
 .region {
   position: fixed;
-  left: var(--space-4);
-  bottom: var(--space-4);
+  left: calc(var(--space-4) + var(--safe-left));
+  bottom: calc(var(--space-4) + var(--safe-bottom));
   z-index: var(--z-toast);
   display: flex;
   flex-direction: column;
@@ -17,19 +17,15 @@
   min-height: 44px;
   padding: 6px 6px 6px var(--space-4);
   border-radius: var(--radius-lg);
-  background: #1c1a33;
-  color: #fff;
+  background: var(--inverse-surface);
+  color: var(--inverse-text);
   box-shadow:
-    0 0 0 1px rgba(255, 255, 255, 0.08),
-    0 14px 34px -10px rgba(10, 8, 40, 0.6);
+    0 0 0 1px var(--glass-hairline),
+    var(--shadow-pop);
   font-size: var(--text-sm);
   font-weight: var(--weight-medium);
   pointer-events: auto;
   animation: slide var(--dur-slow) var(--ease-out);
-}
-
-[data-theme='dark'] .toast {
-  background: #2d2b48;
 }
 
 @keyframes slide {
@@ -47,11 +43,11 @@
 }
 
 .success .icon {
-  color: #6fe0b0;
+  color: var(--inverse-success);
 }
 
 .error .icon {
-  color: #ff9c93;
+  color: var(--inverse-danger);
 }
 
 .message {
@@ -67,16 +63,16 @@
   height: 32px;
   padding: 0 var(--space-3);
   border-radius: var(--radius-md);
-  background: rgba(255, 255, 255, 0.14);
-  color: #cfc8ff;
+  background: var(--inverse-hover);
+  color: var(--inverse-accent);
   font-size: var(--text-sm);
   font-weight: var(--weight-bold);
   transition: background-color var(--dur-fast) var(--ease-out);
 }
 
 .action:hover {
-  background: rgba(255, 255, 255, 0.24);
-  color: #fff;
+  background: var(--inverse-active);
+  color: var(--inverse-text);
 }
 
 .close {
@@ -87,12 +83,12 @@
   width: 32px;
   height: 32px;
   border-radius: var(--radius-md);
-  color: rgba(255, 255, 255, 0.7);
+  color: var(--inverse-text-muted);
 }
 
 .close:hover {
-  background: rgba(255, 255, 255, 0.14);
-  color: #fff;
+  background: var(--inverse-hover);
+  color: var(--inverse-text);
 }
 
 .close svg {
@@ -102,19 +98,19 @@
 
 .action:focus-visible,
 .close:focus-visible {
-  outline-color: #fff;
+  outline-color: var(--inverse-text);
 }
 
 @media (max-width: 639.98px) {
   .region {
-    left: var(--space-3);
-    right: var(--space-3);
-    bottom: calc(var(--tabbar-h) + env(safe-area-inset-bottom, 0px) + var(--space-3));
+    left: calc(var(--space-3) + var(--safe-left));
+    right: calc(var(--space-3) + var(--safe-right));
+    bottom: calc(var(--tabbar-h) + var(--safe-bottom) + var(--space-3));
     width: auto;
   }
   .action,
   .close {
-    height: 40px;
-    min-width: 40px;
+    height: var(--touch-min);
+    min-width: var(--touch-min);
   }
 }

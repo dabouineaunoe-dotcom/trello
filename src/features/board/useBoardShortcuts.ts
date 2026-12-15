@@ -34,7 +34,8 @@ export function useBoardShortcuts(boardId: ID, view: BoardViewKind, closed: bool
         const listId = cardId ? useStore.getState().cards[cardId]?.listId : document.querySelector<HTMLElement>('[data-list-id]')?.dataset.listId;
         if (!listId) return;
         event.preventDefault();
-        boardUi.openComposer(listId, 'bottom');
+        // Sur une carte survolée : le formulaire s'ouvre juste sous elle.
+        boardUi.openComposer(listId, 'bottom', cardId ?? undefined);
         return;
       }
       if (!cardId) return;

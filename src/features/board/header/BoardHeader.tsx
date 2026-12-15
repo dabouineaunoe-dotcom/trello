@@ -75,16 +75,16 @@ export function BoardHeader({ board }: { board: Board }) {
       </div>
 
       <div className={styles.tools}>
-        <button type="button" className={styles.members} onClick={() => boardUi.openMenu('members')} aria-label={`Membres du tableau (${members.length})`}>
+        <button type="button" className={styles.members} data-board-menu-trigger onClick={() => boardUi.openMenu('members')} aria-label={`Membres du tableau (${members.length})`}>
           <AvatarStack people={members} size="sm" max={4} onGlass />
           {perms.admin ? <UserPlus className={styles.invite} aria-hidden /> : null}
         </button>
         <FilterButton boardId={board.id} />
         <Tabs items={VIEWS} value={view} onChange={(v) => actions.setBoardView(board.id, v)} ariaLabel="Vue du tableau" variant="glass" iconOnlyOnMobile idBase={`vue-${board.id}`} />
-        <Button variant="glass" className={styles.menuLabel} iconLeft={<MoreHorizontal />} onClick={() => boardUi.openMenu()} aria-haspopup="dialog">
+        <Button variant="glass" className={styles.menuLabel} iconLeft={<MoreHorizontal />} data-board-menu-trigger onClick={() => boardUi.openMenu()} aria-haspopup="dialog">
           Menu
         </Button>
-        <IconButton variant="glass" className={styles.menuIcon} icon={<MoreHorizontal />} label="Menu du tableau" onClick={() => boardUi.openMenu()} />
+        <IconButton variant="glass" className={styles.menuIcon} icon={<MoreHorizontal />} label="Menu du tableau" data-board-menu-trigger onClick={() => boardUi.openMenu()} />
       </div>
     </header>
   );

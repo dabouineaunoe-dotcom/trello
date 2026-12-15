@@ -39,6 +39,16 @@ export function updatePlannerPrefs(d: Data, _ctx: Ctx, patch: Partial<PlannerPre
   Object.assign(d.prefs.planner, patch);
 }
 
+/**
+ * Replie ou déplie une liste pour l'utilisateur courant (préférence privée, jamais soumise aux
+ * droits : un observateur peut déplier une liste).
+ */
+export function setListCollapsed(d: Data, _ctx: Ctx, listId: ID, collapsed: boolean): void {
+  const has = d.prefs.collapsedListIds.includes(listId);
+  if (collapsed && !has) d.prefs.collapsedListIds.push(listId);
+  if (!collapsed && has) d.prefs.collapsedListIds = d.prefs.collapsedListIds.filter((id) => id !== listId);
+}
+
 export function setCalendarOverlay(d: Data, _ctx: Ctx, enabled: boolean): void {
   d.prefs.calendarOverlay = enabled;
 }

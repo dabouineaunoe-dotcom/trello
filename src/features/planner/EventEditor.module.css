@@ -11,13 +11,13 @@
 }
 
 .date {
-  flex: 1 1 160px;
+  flex: 2 1 180px;
   min-width: 0;
 }
 
 .time {
-  flex: 0 1 112px;
-  min-width: 96px;
+  flex: 1 1 128px;
+  min-width: 120px;
 }
 
 .card {

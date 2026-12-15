@@ -53,10 +53,10 @@
   justify-content: center;
   width: 100%;
   height: 100%;
-  border-radius: 5px;
+  border-radius: calc(var(--radius-sm) - 1px);
   background: var(--surface);
   box-shadow: inset 0 0 0 1.5px var(--border-control);
-  color: #fff;
+  color: var(--on-solid);
   transition:
     background-color var(--dur-fast) var(--ease-out),
     box-shadow var(--dur-fast) var(--ease-out),
@@ -64,7 +64,7 @@
 }
 
 .round .box {
-  border-radius: 50%;
+  border-radius: var(--radius-round);
 }
 
 .mark {
@@ -163,9 +163,9 @@
   display: block;
   width: 16px;
   height: 16px;
-  border-radius: 50%;
-  background: #fff;
-  box-shadow: 0 1px 2px rgba(10, 8, 40, 0.3);
+  border-radius: var(--radius-round);
+  background: var(--on-solid);
+  box-shadow: var(--shadow-xs);
   transition: transform var(--dur-base) var(--ease-spring);
 }
 
@@ -175,4 +175,22 @@
 
 .input:checked + .track .thumb {
   transform: translateX(14px);
+}
+
+.switch .label {
+  font-size: inherit;
+  font-weight: inherit;
+}
+
+/* Pointeur grossier : la rangée entière (case + libellé) offre une cible d'au moins 36 px,
+   sans changer la mise en page. */
+@media (pointer: coarse) {
+  .checkbox {
+    position: relative;
+  }
+  .checkbox::after {
+    content: '';
+    position: absolute;
+    inset: -6px 0;
+  }
 }

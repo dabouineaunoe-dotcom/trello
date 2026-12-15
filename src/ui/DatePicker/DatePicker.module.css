@@ -74,7 +74,7 @@
   width: 36px;
   height: 36px;
   max-width: 100%;
-  border-radius: 50%;
+  border-radius: var(--radius-round);
   font-size: var(--text-sm);
   font-weight: var(--weight-medium);
   font-variant-numeric: tabular-nums;
@@ -99,7 +99,7 @@
 
 .outside {
   color: var(--text-muted);
-  opacity: 0.75;
+  font-weight: var(--weight-regular);
 }
 
 .today {
@@ -113,7 +113,7 @@
   bottom: 4px;
   width: 4px;
   height: 4px;
-  border-radius: 50%;
+  border-radius: var(--radius-round);
   background: currentColor;
 }
 

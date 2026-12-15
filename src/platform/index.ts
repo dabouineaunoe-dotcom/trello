@@ -1,4 +1,4 @@
-import { createCalendar } from './calendar';
+import { createCalendar, type GoogleProfile } from './calendar';
 import { ArtifactIdentity } from './identity/artifactIdentity';
 import { LocalIdentity } from './identity/localIdentity';
 import { getKeyValueStore } from './kv';
@@ -39,13 +39,27 @@ async function createArtifactPlatform(claude: ClaudeRuntime): Promise<Platform> 
   };
 }
 
+/** Après connexion Google (autonome) : le profil local « Moi » prend le nom et la photo du compte. */
+function adoptGoogleProfile(profile: GoogleProfile): void {
+  const platform = current;
+  if (!platform) return;
+  const { identity } = platform;
+  void identity
+    .me()
+    .then((me) => {
+      if (!me.id || !identity.local) return;
+      identity.local.update(me.id, { ...(profile.name ? { name: profile.name } : {}), ...(profile.picture ? { avatarUrl: profile.picture } : {}) });
+    })
+    .catch(() => undefined);
+}
+
 function createStandalonePlatform(): Platform {
   const kv = getKeyValueStore();
   return {
     kind: 'standalone',
     storage: new LocalStorageAdapter(kv),
     identity: new LocalIdentity(kv),
-    calendar: createCalendar('standalone'),
+    calendar: createCalendar('standalone', adoptGoogleProfile),
     limits: LIMITS.standalone,
   };
 }

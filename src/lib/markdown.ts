@@ -1,5 +1,6 @@
 import DOMPurify from 'dompurify';
 import { Marked } from 'marked';
+import { isSafeHttpsUrl } from './urls';
 
 /**
  * Markdown sûr : `marked` puis `DOMPurify` (SPEC §1). Seuls les liens `https://` (et les liens
@@ -22,14 +23,9 @@ const marked = new Marked({
 const INTERNAL_LINK = /^#(?:b|c)-[A-Za-z0-9]{12}$/;
 const DATA_IMAGE = /^data:image\/(?:png|jpeg|gif|webp);base64,[A-Za-z0-9+/=]+$/;
 
-export function isSafeHttpsUrl(value: unknown): value is string {
-  if (typeof value !== 'string') return false;
-  try {
-    return new URL(value).protocol === 'https:';
-  } catch {
-    return false;
-  }
-}
+// `isSafeHttpsUrl` vit dans `lib/urls` (sans dépendance) pour que le store n'embarque pas
+// marked/DOMPurify dans le paquet principal ; ré-exporté ici pour compatibilité.
+export { isSafeHttpsUrl };
 
 const FORBID_TAGS = ['style', 'form', 'input', 'button', 'select', 'textarea', 'option', 'iframe', 'object', 'embed', 'svg', 'math', 'video', 'audio', 'source', 'link', 'meta', 'base'];
 const FORBID_ATTR = ['style', 'color', 'bgcolor', 'class', 'id', 'name', 'srcset', 'background'];

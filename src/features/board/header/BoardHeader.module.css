@@ -30,8 +30,8 @@
 }
 
 .starOn {
-  fill: var(--label-yellow-base);
-  color: var(--label-yellow-base);
+  fill: var(--star);
+  color: var(--star);
 }
 
 .visibility {
@@ -99,8 +99,8 @@
   margin-left: 2px;
   padding: 1px 6px;
   border-radius: var(--radius-pill);
-  background: var(--on-glass);
-  color: var(--brand-indigo);
+  background: var(--accent-soft);
+  color: var(--accent-text);
   font-size: var(--text-2xs);
   font-weight: var(--weight-bold);
   font-variant-numeric: tabular-nums;
@@ -108,6 +108,56 @@
 
 .menuIcon {
   display: none;
+}
+
+/* Le conteneur `toolbar` est la page du tableau (BoardPage.module.css).
+   L'en-tête se resserre selon SA largeur (Planner ouvert, barre latérale dépliée), pas celle de l'écran. */
+@container toolbar (max-width: 880px) {
+  .menuLabel {
+    display: none;
+  }
+  .menuIcon {
+    display: inline-flex;
+  }
+  .title {
+    max-width: 32cqi;
+  }
+}
+
+@container toolbar (max-width: 800px) {
+  .filterLabel {
+    display: none;
+  }
+  .filterButton {
+    gap: var(--space-1);
+    padding-inline: var(--space-2);
+  }
+  .invite {
+    display: none;
+  }
+}
+
+/* Très étroit (Planner ouvert sur un petit écran) : même empilement que sur mobile. */
+@container toolbar (max-width: 460px) {
+  .header {
+    flex-wrap: wrap;
+    row-gap: var(--space-1);
+  }
+  .identity {
+    flex: 1 1 100%;
+  }
+  .identity > :first-child {
+    flex: 1;
+  }
+  .title {
+    max-width: none;
+  }
+  .tools {
+    justify-content: flex-start;
+  }
+  .menuIcon {
+    margin-left: auto;
+  }
 }
 
 @media (max-width: 1023.98px) {

@@ -13,7 +13,7 @@ lisent par des hooks et écrivent par `actions.*`, rien d'autre.
 | `npm run lint` | ESLint, zéro avertissement toléré |
 | `npm test` | Vitest (jsdom) : `src/**/*.test.ts` |
 | `npm run build` | typecheck + build Vite (`base: './'`, chemins relatifs) |
-| `npm run e2e` | Playwright (`e2e/`, 1280 px et 390 px) sur `vite preview` ; navigateur préinstallé, **ne jamais** lancer `playwright install` (sinon `PLAYWRIGHT_CHROMIUM=/opt/pw-browsers/chromium…`) |
+| `npm run e2e` | Playwright (`e2e/`, 1280 px et 390 px) sur le build : `vite preview` (port 4173) et `e2e/static-server.mjs` (même `dist/` sous un sous-chemin, port 4174) ; navigateur préinstallé, **ne jamais** lancer `playwright install` (sinon `PLAYWRIGHT_CHROMIUM=/opt/pw-browsers/chromium…`) |
 
 ## 2. Propriété des dossiers
 
@@ -79,8 +79,11 @@ admin = tout ; member = `board.edit` + `card.edit` + `comment` ; observer = `com
 - Actions : chaque action revérifie la même règle (`lib/permissions.boardCan`) ; refus = **aucune
   modification + toast d'erreur**.
 - Visibilité : un tableau `private` n'existe pas pour un non-membre (`useBoard`, `useCard`,
-  `useList`, listes de tableaux, recherche renvoient `undefined`/vide). `workspace`/`public` :
-  visible de tous, modifiable par ses membres seulement.
+  `useList`, listes de tableaux, recherche, « Cartes liées », « Mes cartes », export renvoient
+  `undefined`/vide). `workspace`/`public` : visible de tous, modifiable par ses membres seulement.
+- Tableau **fermé** : lecture seule pour tous (`can` faux sauf `board.admin`, qui permet de le
+  rouvrir ou de le supprimer) ; les actions refusent avec « Ce tableau est fermé… »
+  (`lib/permissions.boardAllows`).
 - Règles : au moins un admin reste toujours ; chacun peut se retirer lui-même ; assigner à une
   carte une personne extérieure l'ajoute comme `member` (admin requis) ; on ne modifie/supprime
   que ses propres commentaires ; lier deux cartes exige `card.edit` sur la première et la
@@ -95,8 +98,8 @@ vide, cible absente, refus). Les actions marquées ↶ affichent un toast « Ann
 - **Tableaux** : `createBoard({ title, background?, visibility?, description?, templateId? })`
   (`kanban`|`bugs`|`team`|`weekly`), `updateBoard(id, { title?, description?, background?, visibility? })`,
   `closeBoard` ↶, `reopenBoard`, `deleteBoard` ↶, `copyBoard(id, { title?, keepCards? })`,
-  `importFromJson(text)` → `{ ok, boardId } | { ok: false, message }` (export Trello **ou**
-  Flowboard), `importBundle(bundle)`, `loadExample()`, `exportBoard(id)` → JSON (zone de texte +
+  `importFromJson(text)` → `Promise<{ ok, boardId } | { ok: false, message }>` (export Trello **ou**
+  Flowboard ; asynchrone : le convertisseur est chargé au premier import), `importBundle(bundle)`, `loadExample()`, `exportBoard(id)` → JSON (zone de texte +
   « Copier »).
 - **Membres** : `setMemberRole(boardId, memberId, role)` (inviter ou changer),
   `removeMember(boardId, memberId)` → `{ ok } | { ok: false, reason: 'missing'|'forbidden'|'last_admin' }`.
@@ -105,7 +108,7 @@ vide, cible absente, refus). Les actions marquées ↶ affichent un toast « Ann
   `updateCustomField(boardId, fieldId, { name?, showOnFront?, options? })`, `deleteCustomField` ↶,
   `moveCustomField`, `setCardCustomField(cardId, fieldId, value | null)`.
 - **Listes** : `createList(boardId, title, index?)`, `renameList`, `moveList(listId, { index, boardId? }, { undoable? })`,
-  `copyList(listId, title?)`, `archiveList` ↶, `restoreList`, `deleteList` ↶, `setListCollapsed`,
+  `copyList(listId, title?)`, `archiveList` ↶, `restoreList`, `deleteList` ↶,
   `setListColor(listId, color | null)`, `sortList(listId, 'createdDesc'|'createdAsc'|'due'|'alpha')` ↶,
   `moveAllCards(from, to)` ↶, `archiveAllCards(listId)` ↶.
 - **Cartes** : `createCard({ listId, title, position?: 'top'|'bottom'|index, description?, due?, start?, labelIds?, memberIds? })`,
@@ -129,7 +132,9 @@ vide, cible absente, refus). Les actions marquées ↶ affichent un toast « Ann
 - **Commentaires** : `addComment`, `editComment`, `deleteComment` ↶ (les siens uniquement).
 - **Préférences** (jamais soumises aux droits) : `setTheme`, `setSidebarOpen`, `toggleStar`,
   `visitBoard` (à appeler à l'ouverture d'un tableau), `setBoardView`, `setLabelsExpanded`,
-  `updatePlannerPrefs`, `setCalendarOverlay`.
+  `updatePlannerPrefs`, `setCalendarOverlay`, `setListCollapsed(listId, bool)` (repli d'une liste :
+  préférence d'affichage **privée** `prefs.collapsedListIds`, possible pour un observateur ;
+  `List.collapsed` est hérité et n'est plus lu ni écrit).
 - **Inbox** : `addInboxItem({ title, note?, due? })`, `updateInboxItem`, `removeInboxItem` ↶,
   `moveInboxItemToList(itemId, listId, index?)`.
 - **Filtres** (non persistés) : `setFilter(boardId, patch)`, `toggleFilterValue(boardId, 'memberIds'|'labelIds'|'due', v)`,
@@ -139,7 +144,7 @@ vide, cible absente, refus). Les actions marquées ↶ affichent un toast « Ann
 
 Hooks (références stables, ne re-rendent que si leur résultat change) : `useBoard`, `useOpenBoards`,
 `useClosedBoards`, `useStarredBoards`, `useRecentBoards`, `useIsStarred`, `useBoardView`,
-`useCanCreateBoard`, `useList`, `useBoardLists`, `useArchivedLists`, `useCard`,
+`useCanCreateBoard`, `useList`, `useListCollapsed`, `useBoardLists`, `useArchivedLists`, `useCard`,
 `useListCards(listId, filtered = true)`, `useBoardCards(boardId, filtered = true)`,
 `useArchivedCards`, `useTemplateCards`, `useLinkedCards`, `useMyCards`, `useAttachmentUrl`,
 `useCoverImageUrl`, `useFilter`, `useFilterCount` (`{ matching, total }`), `useBoardActivity`,
@@ -211,7 +216,8 @@ d'activité : 200 entrées par tableau au plus (les plus anciennes sont supprim�
   (`lib/links` : `boardHash`, `cardHash`, `parseFlowboardLink`, `shareUrl`). Jamais `#/…`, query
   string, `pushState` ; noms réservés interdits (settings, sidebar, customize, upgrade,
   downloads, comment-*).
-- Liens sortants : `https://` uniquement (`isSafeHttpsUrl`).
+- Liens sortants : `https://` uniquement (`isSafeHttpsUrl`, `lib/urls` : sans dépendance, pour
+  que le store n'embarque pas marked/DOMPurify).
 - Déclaration attendue : `capabilities: { db: {}, user: { scopes: ['profile'] } }` (+ `mcp` pour
   l'agenda, + `ui` si l'App utilise les boutons de la plateforme).
 
@@ -221,9 +227,26 @@ Vitest : `src/lib/*.test.ts` (positions, dates, markdown, filtres, droits, impor
 assainissement), `src/store/*.test.ts` (cartes et listes, liens, droits, sélecteurs,
 synchronisation avec `FakeStorage`), `src/platform/adapters.test.ts` (faux `db`/`user`). Pour un
 test de store : `resetAs(ME)` puis `boardWithLists()` (`src/test/setup.ts`).
-e2e : `e2e/smoke.spec.ts` (démarrage sans erreur console, aucun hôte externe) ; le parcours
-complet SPEC §7 est à compléter par les équipes.
+e2e (`npm run e2e`, projets `bureau` 1280 px et `mobile` 390 px) :
+- `e2e/smoke.spec.ts` : démarrage sans erreur console, aucun hôte externe, routage par hash ;
+- `e2e/journey.spec.ts` : parcours complet SPEC §7 (tableau → 3 listes → cartes → glisser
+  (souris ; clavier à 390 px) → chaque champ de la carte → lier deux cartes → filtrer → Table →
+  Calendrier → archiver/restaurer → recharger), sans erreur console ni défilement horizontal ;
+- `e2e/artifact.spec.ts` : chemin artifact sur le build servi depuis un sous-chemin quelconque,
+  avec un faux `window.claude` (`e2e/fakeClaude.ts` : `db` + `user` en mémoire conformes à
+  `claude.d.ts`, conservés au rechargement) : base vide, création, écritures dans `db`,
+  rechargement, lien `#c-…` direct.
 
-## 9. UI et design
+## 9. Découpage du paquet
+
+Paquet initial : application + `vendor-react` (React, Zustand, immer) + `vendor-dnd-kit` +
+`vendor-date-fns` (`manualChunks`, `vite.config.ts`). Chargés à la demande (`React.lazy` +
+`Suspense`) : `CardModal` et `PlannerPanel` (AppShell), `TableView`, `CalendarView` et
+`BoardMenu` (BoardPage), `vendor-markdown` (marked + DOMPurify, demandé par la fenêtre de carte et
+« À propos »), `lib/trelloImport` (`actions.importFromJson`). Un module chargé à la demande ne doit
+pas porter d'effet de bord nécessaire au démarrage : `features/planner/plannerStore`
+(enregistrement de « Planifier dans l'agenda ») est importé explicitement par l'AppShell.
+
+## 10. UI et design
 
 Voir DESIGN.md.

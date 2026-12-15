@@ -62,12 +62,11 @@ export function ListHeader({ list, board, countText, canEditBoard, canEditCards,
           { id: 'archive', label: 'Archiver la liste', icon: <Archive />, onSelect: () => actions.archiveList(list.id) },
         ] satisfies MenuItem[])
       : []),
-    ...(canEditBoard
-      ? ([
-          { type: 'separator' },
+    // Le repli est une préférence d'affichage personnelle : disponible pour tous, observateurs compris.
+    ...([
+          ...(canEditBoard || canEditCards ? ([{ type: 'separator' }] satisfies MenuItem[]) : []),
           { id: 'collapse', label: 'Replier la liste', icon: <ChevronsRightLeft />, onSelect: () => actions.setListCollapsed(list.id, true) },
-        ] satisfies MenuItem[])
-      : []),
+        ] satisfies MenuItem[]),
   ];
 
   return (

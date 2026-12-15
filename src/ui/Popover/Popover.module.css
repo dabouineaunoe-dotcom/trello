@@ -99,7 +99,7 @@
   bottom: 0;
   max-height: min(86dvh, 100dvh - 40px);
   border-radius: var(--radius-2xl) var(--radius-2xl) 0 0;
-  padding-bottom: env(safe-area-inset-bottom, 0px);
+  padding-bottom: var(--safe-bottom);
   animation: rise var(--dur-slow) var(--ease-out);
 }
 

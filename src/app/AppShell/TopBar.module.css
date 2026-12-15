@@ -5,8 +5,8 @@
   display: flex;
   align-items: center;
   gap: var(--space-2);
-  height: var(--topbar-h);
-  padding: 0 var(--space-3);
+  height: calc(var(--topbar-h) + var(--safe-top));
+  padding: var(--safe-top) calc(var(--space-3) + var(--safe-right)) 0 calc(var(--space-3) + var(--safe-left));
   background: var(--surface);
   box-shadow: 0 1px 0 var(--border);
   color: var(--text);
@@ -15,13 +15,13 @@
 .glass {
   background: var(--glass-chrome);
   backdrop-filter: var(--glass-blur);
-  box-shadow: 0 1px 0 rgba(255, 255, 255, 0.1);
+  box-shadow: 0 1px 0 var(--glass-hairline);
   color: var(--on-glass);
   /* Couleurs proposées à l'emplacement de recherche (voir DESIGN.md) */
-  --search-bg: rgba(255, 255, 255, 0.16);
-  --search-bg-hover: rgba(255, 255, 255, 0.24);
-  --search-fg: #ffffff;
-  --search-muted: rgba(255, 255, 255, 0.8);
+  --search-bg: var(--glass-tint);
+  --search-bg-hover: var(--glass-tint-hover);
+  --search-fg: var(--on-glass);
+  --search-muted: var(--on-glass-muted);
   --search-border: transparent;
 }
 
@@ -78,20 +78,20 @@
 }
 
 .createGlass {
-  background: #fff;
-  color: #2a2466;
+  background: var(--glass-solid);
+  color: var(--on-glass-solid);
   backdrop-filter: none;
 }
 
 .createGlass:hover:not(:disabled) {
-  background: #efecff;
-  color: #2a2466;
+  background: var(--glass-solid-hover);
+  color: var(--on-glass-solid);
 }
 
 .account {
   display: inline-flex;
   margin-left: var(--space-1);
-  border-radius: 50%;
+  border-radius: var(--radius-round);
   transition: box-shadow var(--dur-fast) var(--ease-out);
 }
 
@@ -115,12 +115,12 @@
 
 .skip:focus-visible {
   transform: none;
-  outline-color: #fff;
+  outline-color: var(--on-accent);
 }
 
 @media (max-width: 639.98px) {
   .topbar {
-    padding: 0 var(--space-2) 0 var(--space-1);
+    padding: var(--safe-top) calc(var(--space-2) + var(--safe-right)) 0 calc(var(--space-1) + var(--safe-left));
   }
   .actions > :first-child {
     margin-right: 0;

@@ -32,6 +32,11 @@
   outline: none;
 }
 
+/* Sans Planner à droite, c'est la page qui dégage l'encoche (téléphone en paysage). */
+.shell:not(.withPlanner) .main {
+  padding-right: var(--safe-right);
+}
+
 .centered {
   flex: 1;
   display: flex;
@@ -47,8 +52,9 @@
   position: relative;
   display: flex;
   flex-direction: column;
-  width: clamp(360px, 32vw, 460px);
+  width: calc(clamp(360px, 32vw, 460px) + var(--safe-right));
   min-height: 0;
+  padding-right: var(--safe-right);
   background: var(--surface);
   color: var(--text);
   box-shadow: inset 1px 0 0 var(--border);
@@ -56,14 +62,14 @@
 }
 
 .immersive .planner {
-  box-shadow: -12px 0 32px -16px rgba(10, 8, 40, 0.5);
+  box-shadow: var(--shadow-modal);
 }
 
 .plannerClose {
   position: absolute;
   top: 10px;
-  right: 10px;
-  z-index: 2;
+  right: calc(10px + var(--safe-right));
+  z-index: var(--z-raised-2);
 }
 
 .plannerScrim {
@@ -96,7 +102,12 @@
     bottom: 0;
     z-index: var(--z-drawer);
     width: min(440px, 92vw);
+    padding-top: var(--safe-top);
+    padding-bottom: var(--safe-bottom);
     box-shadow: var(--shadow-modal);
+  }
+  .plannerClose {
+    top: calc(10px + var(--safe-top));
   }
 }
 
@@ -107,8 +118,12 @@
     grid-area: main;
     z-index: auto;
     width: auto;
+    padding: 0 var(--safe-right) 0 var(--safe-left);
     box-shadow: none;
     animation: none;
+  }
+  .plannerClose {
+    top: 10px;
   }
 
   .withPlanner .main {

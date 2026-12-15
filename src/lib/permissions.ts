@@ -44,6 +44,17 @@ export function boardCan(board: Pick<Board, 'roles'>, memberId: MemberId, permis
   return role !== undefined && GRANTS[role].includes(permission);
 }
 
+/** Message de refus sur un tableau fermé (lecture seule jusqu'à sa réouverture). */
+export const CLOSED_BOARD_MESSAGE = 'Ce tableau est fermé : rouvrez-le pour le modifier.';
+
+/**
+ * Règle complète appliquée par `can` et par les actions : le rôle, et un tableau FERMÉ est en
+ * lecture seule (seul `board.admin` reste possible : rouvrir, supprimer, gérer les membres).
+ */
+export function boardAllows(board: Pick<Board, 'roles' | 'closed'>, memberId: MemberId, permission: Permission): boolean {
+  return boardCan(board, memberId, permission) && (!board.closed || permission === 'board.admin');
+}
+
 /** Tableau `private` : visible de ses seuls membres. `workspace` / `public` : visible de tous. */
 export function canViewBoard(board: Pick<Board, 'roles' | 'visibility'>, memberId: MemberId): boolean {
   return board.visibility !== 'private' || roleOf(board, memberId) !== undefined;

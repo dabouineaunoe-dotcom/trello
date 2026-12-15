@@ -30,7 +30,7 @@ export function useImportBoard() {
     }
     setBusy(true);
     try {
-      const result = actions.importFromJson(await file.text());
+      const result = await actions.importFromJson(await file.text());
       if (result.ok) {
         toast.success('Tableau importé');
         navigate({ name: 'board', boardId: result.boardId });

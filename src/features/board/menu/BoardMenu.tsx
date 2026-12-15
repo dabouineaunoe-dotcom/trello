@@ -48,7 +48,14 @@ function BoardMenuPanel({ board }: { board: Board }) {
   const panelRef = useRef<HTMLElement>(null);
   const headingRef = useRef<HTMLHeadingElement>(null);
 
-  useLayer(confirm === null, panelRef, { onEscape: () => (section ? setSection(null) : boardUi.closeMenu()) });
+  useLayer(confirm === null, panelRef, {
+    onEscape: () => (section ? setSection(null) : boardUi.closeMenu()),
+    // Clic hors du panneau : il se ferme (sauf sur ses propres déclencheurs, qui le rouvrent).
+    onOutside: (target) => {
+      if (target instanceof Element && target.closest('[data-board-menu-trigger]')) return;
+      boardUi.closeMenu();
+    },
+  });
 
   useEffect(() => {
     const previous = document.activeElement;

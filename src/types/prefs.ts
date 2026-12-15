@@ -46,6 +46,11 @@ export interface UserPrefs {
   planner: PlannerPrefs;
   /** Superposer les événements de l'agenda dans la vue Calendrier. */
   calendarOverlay: boolean;
+  /**
+   * Listes repliées par cet utilisateur (préférence d'affichage privée : un observateur peut
+   * replier/déplier sans modifier le tableau).
+   */
+  collapsedListIds: ID[];
 }
 
 /** Personne telle que l'utilisateur courant la voit, maintenant. Ne jamais persister. */

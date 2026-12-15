@@ -3,7 +3,7 @@ import { useEffect, useRef, useState, type ClipboardEvent, type KeyboardEvent } 
 import styles from './Composer.module.css';
 import { joinLines, splitPastedLines } from './pasteLines';
 import { boardUi, useBoardUi } from '../boardUi';
-import { actions } from '@/store';
+import { actions, useStore } from '@/store';
 import type { ID } from '@/types';
 import { Button, IconButton, Textarea } from '@/ui';
 
@@ -11,10 +11,21 @@ import { Button, IconButton, Textarea } from '@/ui';
  * Ajout rapide de cartes (DESIGN § 4.3) : Entrée crée et garde le formulaire ouvert, Échap
  * ferme, le brouillon survit à la fermeture. Coller plusieurs lignes propose « Créer N cartes ».
  */
-export function CardComposer({ listId, position }: { listId: ID; position: 'top' | 'bottom' }) {
+/** Index (parmi les cartes non archivées de la liste) juste après `cardId`, ou `null`. */
+function indexAfter(listId: ID, cardId: ID): number | null {
+  const siblings = Object.values(useStore.getState().cards)
+    .filter((c) => c.listId === listId && !c.archived)
+    .sort((a, b) => a.pos - b.pos);
+  const i = siblings.findIndex((c) => c.id === cardId);
+  return i < 0 ? null : i + 1;
+}
+
+export function CardComposer({ listId, position, afterCardId }: { listId: ID; position: 'top' | 'bottom'; afterCardId?: ID }) {
   const draft = useBoardUi((s) => s.drafts[listId] ?? '');
   const [pending, setPending] = useState<string[] | null>(null);
   const insertAt = useRef(0);
+  /** Carte après laquelle insérer (la dernière créée, pour garder l'ordre de saisie). */
+  const anchor = useRef(afterCardId);
   const fieldRef = useRef<HTMLTextAreaElement>(null);
 
   useEffect(() => {
@@ -23,9 +34,13 @@ export function CardComposer({ listId, position }: { listId: ID; position: 'top'
   }, []);
 
   const create = (titles: string[]) => {
-    const target = position === 'top' ? insertAt.current : 'bottom';
-    const created = titles.length === 1 ? [actions.createCard({ listId, title: titles[0] ?? '', position: target })].filter(Boolean) : (actions.createCards(listId, titles, target) ?? []);
+    const after = anchor.current ? indexAfter(listId, anchor.current) : null;
+    const target = after !== null ? after : position === 'top' ? insertAt.current : 'bottom';
+    const created = (titles.length === 1 ? [actions.createCard({ listId, title: titles[0] ?? '', position: target })] : (actions.createCards(listId, titles, target) ?? [])).filter(
+      (id): id is string => typeof id === 'string',
+    );
     insertAt.current += created.length;
+    if (anchor.current && created.length > 0) anchor.current = created[created.length - 1];
     boardUi.setDraft(listId, '');
     setPending(null);
     requestAnimationFrame(() => {

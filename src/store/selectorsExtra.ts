@@ -3,7 +3,7 @@ import { EMPTY, keyed, memo } from './memo';
 import { byTitle, selectBoard } from './selectors';
 import type { AppState } from './state';
 import { foldText } from '@/lib/filters';
-import { isSafeHttpsUrl } from '@/lib/markdown';
+import { isSafeHttpsUrl } from '@/lib/urls';
 import type { Activity, Attachment, Board, Card, ID } from '@/types';
 
 // ------------------------------------------------------------------------------ activité

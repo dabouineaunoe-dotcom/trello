@@ -5,13 +5,16 @@
   flex: none;
 }
 
+/* La classe arrive sur le <textarea> : le cadre (fond, filet, anneau de focus) est celui du contrôle
+   `Textarea`. On ne redessine pas une seconde boîte à l'intérieur. */
 .field {
-  border-radius: var(--radius-card);
-  background: var(--card-bg);
-  box-shadow:
-    0 0 0 1px var(--card-border),
-    var(--shadow-card);
+  line-height: 1.4;
   overflow-wrap: anywhere;
+}
+
+/* Le contrôle prend la silhouette d'une carte : même rayon, même ombre que ses voisines. */
+.composer > :has(.field) {
+  border-radius: var(--radius-card);
 }
 
 .row {

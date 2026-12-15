@@ -1,4 +1,6 @@
 .sidebar {
+  /* largeur utile + encoche éventuelle (paysage) */
+  --sidebar-total: calc(var(--sidebar-w) + var(--safe-left));
   --chrome-fg: var(--text);
   --chrome-muted: var(--text-muted);
   --chrome-hover: var(--surface-active);
@@ -6,7 +8,7 @@
   --chrome-active-fg: var(--accent-text);
   --chrome-border: var(--border-strong);
   grid-area: sidebar;
-  width: var(--sidebar-w);
+  width: var(--sidebar-total);
   min-height: 0;
   overflow: hidden;
   background: var(--bg-sunken);
@@ -24,19 +26,19 @@
 }
 
 .glass {
-  --chrome-fg: #ffffff;
-  --chrome-muted: rgba(255, 255, 255, 0.76);
-  --chrome-hover: rgba(255, 255, 255, 0.12);
-  --chrome-active: rgba(255, 255, 255, 0.22);
-  --chrome-active-fg: #ffffff;
-  --chrome-border: rgba(255, 255, 255, 0.35);
+  --chrome-fg: var(--on-glass);
+  --chrome-muted: var(--on-glass-muted);
+  --chrome-hover: var(--glass-hairline);
+  --chrome-active: var(--glass-tint-hover);
+  --chrome-active-fg: var(--on-glass);
+  --chrome-border: color-mix(in srgb, var(--on-glass) 35%, transparent);
   background: var(--glass-chrome);
   backdrop-filter: var(--glass-blur);
-  box-shadow: inset -1px 0 0 rgba(255, 255, 255, 0.1);
+  box-shadow: inset -1px 0 0 var(--glass-hairline);
 }
 
 .inner {
-  width: var(--sidebar-w);
+  width: var(--sidebar-total);
   height: 100%;
 }
 
@@ -45,7 +47,7 @@
   flex-direction: column;
   height: 100%;
   min-height: 0;
-  padding: var(--space-3) var(--space-2) var(--space-3);
+  padding: var(--space-3) var(--space-2) calc(var(--space-3) + var(--safe-bottom)) calc(var(--space-2) + var(--safe-left));
   gap: var(--space-2);
 }
 
@@ -58,7 +60,7 @@
 .item {
   display: flex;
   align-items: center;
-  gap: 10px;
+  gap: var(--space-2);
   min-height: 36px;
   padding: 0 var(--space-2);
   border-radius: var(--radius-md);
@@ -178,14 +180,21 @@
   display: flex;
   align-items: center;
   flex: none;
-  height: var(--topbar-h);
-  padding: 0 var(--space-4);
+  height: calc(var(--topbar-h) + var(--safe-top));
+  padding: var(--safe-top) var(--space-4) 0 calc(var(--space-4) + var(--safe-left));
   box-shadow: 0 1px 0 var(--border);
 }
 
 .drawer .item,
 .drawer .create {
-  min-height: 44px;
+  min-height: var(--control-lg);
+}
+
+@media (pointer: coarse) {
+  .drawer .item,
+  .drawer .create {
+    min-height: 44px;
+  }
 }
 
 @keyframes slideIn {

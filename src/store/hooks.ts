@@ -54,6 +54,8 @@ export const useBoardView = (boardId: ID): BoardViewKind => useStore((s) => sele
 export const useCanCreateBoard = (): boolean => useStore(selectCanCreateBoard);
 
 // -------------------------------------------------------------------------------- listes
+/** Liste repliée pour l'utilisateur courant (préférence privée `prefs.collapsedListIds`). */
+export const useListCollapsed = (listId: ID): boolean => useStore((s) => s.prefs.collapsedListIds.includes(listId));
 export const useList = (listId: ID | undefined): List | undefined => useStore((s) => selectList(s, listId));
 /** Listes visibles (non archivées) d'un tableau, triées. */
 export const useBoardLists = (boardId: ID): readonly List[] => useStore((s) => selectBoardLists(s, boardId));

@@ -8,10 +8,11 @@ import {
   type DragOverEvent,
   type DragStartEvent,
 } from '@dnd-kit/core';
-import { arrayMove, sortableKeyboardCoordinates } from '@dnd-kit/sortable';
+import { arrayMove } from '@dnd-kit/sortable';
 import { useMemo, useRef, useState } from 'react';
 import { frenchAnnouncements, screenReaderInstructions } from './announcements';
 import { boardCollision } from './collision';
+import { boardKeyboardCoordinates } from './keyboard';
 import { dropTarget, findColumn, fromListDndId, isListDndId, isSameSpot, listDropIndex, moveInColumns, type Columns } from './dndLogic';
 import { boardUi } from '../boardUi';
 import { actions } from '@/store';
@@ -35,7 +36,7 @@ export function useBoardDnd(lists: readonly List[], columns: Columns, cardsById:
     useSensor(MouseSensor, { activationConstraint: { distance: 5 } }),
     useSensor(TouchSensor, { activationConstraint: { delay: 250, tolerance: 8 } }),
     useSensor(KeyboardSensor, {
-      coordinateGetter: sortableKeyboardCoordinates,
+      coordinateGetter: boardKeyboardCoordinates,
       keyboardCodes: { start: ['Space'], cancel: ['Escape'], end: ['Space', 'Enter'] },
     }),
   );

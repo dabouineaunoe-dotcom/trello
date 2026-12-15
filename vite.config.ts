@@ -16,7 +16,21 @@ export default defineConfig({
   build: {
     target: 'es2022',
     sourcemap: false,
-    chunkSizeWarningLimit: 900,
+    chunkSizeWarningLimit: 400,
+    rollupOptions: {
+      output: {
+        // Bibliothèques stables dans leurs propres fichiers (cache navigateur, chargement parallèle).
+        // marked + DOMPurify ne sont demandés que par la fenêtre de carte et « À propos ».
+        manualChunks(id) {
+          if (!id.includes('node_modules')) return undefined;
+          if (/node_modules\/(marked|dompurify)\//.test(id)) return 'vendor-markdown';
+          if (/node_modules\/date-fns\//.test(id)) return 'vendor-date-fns';
+          if (/node_modules\/@dnd-kit\//.test(id)) return 'vendor-dnd-kit';
+          if (/node_modules\/(react|react-dom|scheduler|zustand|immer|use-sync-external-store)\//.test(id)) return 'vendor-react';
+          return undefined;
+        },
+      },
+    },
   },
   server: { port: 5173, strictPort: false },
   preview: { port: 4173, strictPort: false },

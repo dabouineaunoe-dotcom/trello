@@ -129,7 +129,7 @@
 
 .danger {
   background: var(--danger-solid);
-  color: #fff;
+  color: var(--on-solid);
 }
 .danger:hover:not(:disabled) {
   background: var(--danger-hover);
@@ -147,11 +147,18 @@
 .glass:active:not(:disabled) {
   background: var(--glass-active);
 }
-.glass[data-pressed] {
-  box-shadow: none;
-  background: #fff;
-  color: #2a2466;
+/* Enfoncé : aplat blanc, y compris au survol (sinon l'encre retombe sur le verre, illisible). */
+.glass[data-pressed],
+.glass[data-pressed]:hover:not(:disabled),
+.glass[data-pressed]:active:not(:disabled) {
+  box-shadow: var(--shadow-glass-solid);
+  background: var(--glass-solid);
+  color: var(--on-glass-solid);
+  backdrop-filter: none;
+}
+.glass[data-pressed]:hover:not(:disabled) {
+  background: var(--glass-solid-hover);
 }
 .glass:focus-visible {
-  outline-color: #fff;
+  outline-color: var(--on-glass);
 }

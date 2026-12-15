@@ -1,5 +1,6 @@
 import { isLabelColor } from '@/lib/colors';
 import type { CSSProperties } from 'react';
+import { useListCollapsed } from '@/store';
 import styles from './ListColumn.module.css';
 import { CardTile } from '../card/CardTile';
 import type { Board, Card, List } from '@/types';
@@ -9,7 +10,8 @@ import { cx } from '@/ui';
 export function ListPreview({ list, board, cards }: { list: List; board: Board; cards: readonly Card[] }) {
   const accent = list.color && isLabelColor(list.color) ? list.color : null;
   const style = accent ? ({ '--list-accent': `var(--label-${accent}-base)` } as CSSProperties) : undefined;
-  if (list.collapsed) {
+  const collapsed = useListCollapsed(list.id);
+  if (collapsed) {
     return (
       <div className={cx(styles.list, styles.collapsed, styles.overlay, accent && styles.colored)} style={style} data-surface="solid" aria-hidden>
         <h2 className={styles.verticalTitle}>{list.title}</h2>

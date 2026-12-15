@@ -14,25 +14,16 @@ function wantsMock(): boolean {
   return new URLSearchParams(window.location.search).has('mockCalendar');
 }
 
-export function createCalendar(kind: PlatformKind): CalendarAdapter {
+/**
+ * @param onProfile autonome : appelé après connexion Google avec le profil du compte (la
+ *   plateforme l'utilise pour renommer le profil local « Moi »).
+ */
+export function createCalendar(kind: PlatformKind, onProfile?: (profile: GoogleProfile) => void): CalendarAdapter {
   if (wantsMock()) return createMockCalendar();
-  return kind === 'artifact' ? createArtifactCalendar() : createStandaloneCalendar({ onProfile: adoptGoogleProfile });
+  return kind === 'artifact' ? createArtifactCalendar() : createStandaloneCalendar(onProfile ? { onProfile } : {});
 }
 
-/** Après connexion Google (autonome) : le profil local « Moi » prend le nom et la photo du compte. */
-function adoptGoogleProfile(profile: GoogleProfile): void {
-  // Import différé : la plateforme importe ce module (dépendance circulaire évitée).
-  void import('../index')
-    .then(async ({ getPlatform, isPlatformReady }) => {
-      if (!isPlatformReady()) return;
-      const { identity } = getPlatform();
-      const me = await identity.me();
-      if (!me.id || !identity.local) return;
-      identity.local.update(me.id, { ...(profile.name ? { name: profile.name } : {}), ...(profile.picture ? { avatarUrl: profile.picture } : {}) });
-    })
-    .catch(() => undefined);
-}
-
+export type { GoogleProfile };
 export * from './types';
 export { createMockCalendar } from './mock';
 export { createUnavailableCalendar } from './unavailable';

@@ -1,4 +1,7 @@
 .page {
+  /* Les barres d'outils du tableau (en-tête, onglets de vue) s'adaptent à la largeur réelle de la
+     page — Planner ouvert, barre latérale dépliée — via `@container toolbar`. */
+  container: toolbar / inline-size;
   position: relative;
   flex: 1;
   display: flex;
