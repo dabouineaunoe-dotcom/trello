@@ -392,6 +392,45 @@
   gap: var(--space-1);
 }
 
+/* ---- Résumé d'un jour (mois < 640 px) : points + nombre ---- */
+.summary {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 2px;
+  width: 100%;
+  min-height: var(--touch-min);
+  border-radius: var(--radius-sm);
+  color: var(--text-secondary);
+  transition: background-color var(--dur-fast) var(--ease-out);
+}
+
+.summary:hover {
+  background: var(--surface-hover);
+  color: var(--text);
+}
+
+.summaryDots {
+  display: flex;
+  gap: 3px;
+}
+
+.summaryDot {
+  width: 6px;
+  height: 6px;
+  border-radius: var(--radius-pill);
+  background: var(--dot-color);
+}
+
+.summaryCount {
+  font-size: var(--text-2xs);
+  font-weight: var(--weight-semibold);
+  line-height: 1;
+  font-variant-numeric: tabular-nums;
+}
+
 /* ---- Création ---- */
 .form {
   display: flex;

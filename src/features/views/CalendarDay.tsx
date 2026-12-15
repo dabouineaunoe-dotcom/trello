@@ -2,7 +2,7 @@ import { useDroppable } from '@dnd-kit/core';
 import { format, isSameDay } from 'date-fns';
 import { Plus } from 'lucide-react';
 import type { MouseEvent } from 'react';
-import { CardChip, EventChip } from './CalendarChips';
+import { CardChip, DaySummary, EventChip } from './CalendarChips';
 import styles from './CalendarView.module.css';
 import { dayKey } from './calendarModel';
 import { LOCALE } from '@/lib/dates';
@@ -22,11 +22,13 @@ export interface CalendarDayProps {
   editable: boolean;
   /** Nombre d'éléments visibles avant « +N » (mois). */
   limit: number;
+  /** Mois < 640 px : points colorés + nombre à la place des pastilles (le détail s'ouvre en feuille). */
+  compact?: boolean;
   onCreate: (day: Date, anchor: { x: number; y: number }) => void;
 }
 
 /** Case d'un jour : zone de dépôt des cartes, bouton d'ajout, pastilles, « +N de plus ». */
-export function CalendarDay({ day, mode, outside, cards, events, labels, colorOf, editable, limit, onCreate }: CalendarDayProps) {
+export function CalendarDay({ day, mode, outside, cards, events, labels, colorOf, editable, limit, compact = false, onCreate }: CalendarDayProps) {
   const key = dayKey(day);
   const { setNodeRef, isOver } = useDroppable({ id: key, data: { day: key }, disabled: !editable });
   const more = usePopover();
@@ -34,9 +36,10 @@ export function CalendarDay({ day, mode, outside, cards, events, labels, colorOf
   const full = format(day, 'EEEE d MMMM', { locale: LOCALE });
   const labelOf = (card: Card) => labels.find((l) => card.labelIds.includes(l.id));
   const total = cards.length + events.length;
-  const visibleCards = cards.slice(0, limit);
-  const visibleEvents = events.slice(0, Math.max(0, limit - visibleCards.length));
+  const visibleCards = compact ? [] : cards.slice(0, limit);
+  const visibleEvents = compact ? [] : events.slice(0, Math.max(0, limit - visibleCards.length));
   const hidden = total - visibleCards.length - visibleEvents.length;
+  const title = full.charAt(0).toUpperCase() + full.slice(1);
 
   const create = (event: MouseEvent<HTMLElement>, fromBackground: boolean) => {
     if (!editable) return;
@@ -73,11 +76,15 @@ export function CalendarDay({ day, mode, outside, cards, events, labels, colorOf
         ))}
         {hidden > 0 ? (
           <>
-            <button {...more.triggerProps} type="button" className={styles.more} aria-label={`Afficher les ${total} éléments du ${full}`}>
-              +{hidden}
-              <span className={styles.moreText}> de plus</span>
-            </button>
-            <Popover open={more.open} onClose={more.close} anchorRef={more.anchorRef} title={full.charAt(0).toUpperCase() + full.slice(1)} width={280}>
+            {compact ? (
+              <DaySummary {...more.triggerProps} cards={cards} events={events} labelOf={labelOf} colorOf={colorOf} title={title} />
+            ) : (
+              <button {...more.triggerProps} type="button" className={styles.more} aria-label={`Afficher les ${total} éléments du ${full}`}>
+                +{hidden}
+                <span className={styles.moreText}> de plus</span>
+              </button>
+            )}
+            <Popover open={more.open} onClose={more.close} anchorRef={more.anchorRef} title={title} width={280}>
               <div className={styles.moreList}>
                 {cards.map((card) => (
                   <CardChip key={card.id} card={card} {...(labelOf(card) ? { label: labelOf(card) } : {})} draggable={false} />

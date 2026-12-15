@@ -9,7 +9,7 @@
 }
 
 /*
- * ≥ 1024 px : contenu + colonne d'actions de 200 px (« Planifier dans l’agenda » tient sans coupure) ; l'activité reste sous le contenu.
+ * ≥ 1024 px : contenu + colonne d'actions de 200 px (libellés sur une ligne) ; l'activité reste sous le contenu.
  * Dessous : une colonne — contenu, actions (grille de 2), activité.
  */
 .layout {

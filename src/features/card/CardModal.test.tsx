@@ -94,6 +94,33 @@ describe('CardModal', () => {
     expect(getPlanInCalendar()).toBeNull();
   });
 
+  it('« Ajouter la checklist » ouvre le champ du premier élément avec le focus', async () => {
+    const g = globalThis as { ResizeObserver?: unknown };
+    const saved = g.ResizeObserver;
+    g.ResizeObserver ??= class {
+      observe() {}
+      unobserve() {}
+      disconnect() {}
+    };
+    try {
+      await render(createElement(CardModal, { cardId, onClose: () => undefined }));
+      const byText = (text: string) => Array.from(document.body.querySelectorAll('button')).find((b) => b.textContent?.trim() === text);
+      await act(async () => {
+        byText('Checklist')?.click();
+        await Promise.resolve();
+      });
+      await act(async () => {
+        byText('Ajouter la checklist')?.click();
+        await Promise.resolve();
+      });
+      const field = document.body.querySelector('textarea[aria-label="Nouvel élément"]');
+      expect(field).not.toBeNull();
+      expect(document.activeElement).toBe(field);
+    } finally {
+      g.ResizeObserver = saved;
+    }
+  });
+
   it('carte archivée : bandeau avec Restaurer', async () => {
     actions.archiveCard(cardId);
     await render(createElement(CardModal, { cardId, onClose: () => undefined }));

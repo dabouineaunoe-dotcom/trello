@@ -34,20 +34,26 @@ un jeton, demandez-le plutôt que d'improviser.
 |---|---|---|
 | Espacement (4 px) | `--space-1` 4 · `-2` 8 · `-3` 12 · `-4` 16 · `-5` 20 · `-6` 24 · `-8` 32 · `-10` 40 · `-12` 48 · `-16` 64 | Tout espacement est un multiple de 4 (6 px toléré dans les composants denses). |
 | Texte | `--text-2xs` 11 · `-xs` 12 · `-sm` 13 · `-md` 14 · `-lg` 16 · `-xl` 18 · `-2xl` 22 · `-3xl` 28 · `-4xl` 36 | `--leading-tight/snug/normal`, `--weight-regular…extrabold` |
-| Rayons | `--radius-xs` 4 · `-sm` 6 · `-md` 8 · **`-card` 10** · `-lg` 12 · **`-list` 14** · `-xl` 16 · `-2xl` 20 · `-pill` | Le rayon suit la hiérarchie : contrôle 8, carte 10, popover 12, liste 14, modale 16. |
+| Rayons | `--radius-xs` 4 · `-sm` 6 · `-md` 8 · **`-card` 10** · `-lg` 12 · **`-list` 14** · `-xl` 16 · `-2xl` 20 · `-pill` · `-round` (50 %) | Le rayon suit la hiérarchie : contrôle 8, carte 10, popover 12, liste 14, modale 16. `-round` : cercle parfait (avatar, pastille carrée). |
 | Surfaces | `--bg` (page) · `--bg-sunken` · `--surface` · `--surface-raised` (popovers) · `--surface-hover` · `--surface-active` · `--surface-muted` | |
 | Bordures | `--border` (séparateurs) · `--border-strong` · `--border-control` (champs) | |
 | Texte | `--text` · `--text-secondary` · `--text-muted` · `--text-disabled` | `--text-muted` est le plus clair autorisé pour du texte (AA). |
 | Accent | `--accent` · `-hover` · `-active` · `--accent-soft` · `--accent-text` · `--on-accent` · `--focus-ring` | Texte accentué sur surface : `--accent-text`, jamais `--accent`. |
+| Sur aplat | `--on-solid` · `--on-status-solid` · `--on-warning-solid` | Texte posé sur un aplat coloré : `--on-solid` (bouton danger, coche, avatar), `--on-status-solid` sur `--success`/`--danger`/`--info` pleins, `--on-warning-solid` sur `--warning` plein. |
+| Inversé | `--inverse-surface` · `--inverse-text` · `--inverse-text-muted` · `--inverse-hover` · `--inverse-active` · `--inverse-accent` · `--inverse-success` · `--inverse-danger` | Surfaces inversées (toast) : fond sombre dans les deux thèmes. |
+| Infobulle | `--tooltip-bg` · `--tooltip-text` · `--tooltip-kbd` | Réservés à `Tooltip` (s'inversent avec le thème). |
+| Divers | `--star` (étoile des favoris, la même partout) · `--avatar-veil` (voile d'avatar : blanc AA sur toute couleur de membre) | |
 | États | `--success` · `--warning` · `--danger` · `--info`, chacun avec `-soft` (fond) et `-text` (texte sur fond soft) ; `--danger-solid` (fond de bouton) | |
 | Tableau | `--list-bg` · `--list-border` · `--card-bg` · `--card-bg-hover` · `--drop-zone` · `--drop-zone-border` | |
-| Verre | `--glass` · `--glass-hover` · `--glass-active` · `--glass-chrome` · `--on-glass` · `--on-glass-muted` · `--glass-blur` | `--glass*` sont des fonds à deux couches : les utiliser avec `background:`, pas `background-color:`. |
-| Ombres | `--shadow-xs` · `-card` · `-card-hover` · `-list` · `-pop` · `-modal` · `-drag` · `-accent` | |
+| Verre | `--glass` · `--glass-hover` · `--glass-active` · `--glass-chrome` · `--on-glass` · `--on-glass-muted` · `--glass-blur` · `--glass-hairline` · `--glass-tint` · `--glass-tint-hover` | `--glass`, `-hover`, `-active` sont des fonds à deux couches : les utiliser avec `background:`, pas `background-color:`. `--glass-hairline` : filet ; `--glass-tint` : voile clair simple. |
+| Verre plein | `--glass-solid` · `--glass-solid-hover` · `--on-glass-solid` · `--shadow-glass-solid` | Élément « plein » posé sur le verre (onglet actif, bouton enfoncé, « Créer ») : fond blanc, encre `--on-glass-solid`. |
+| Ombres | `--shadow-xs` · `-card` · `-card-hover` · `-list` · `-pop` · `-modal` · `-drag` · `-accent` · `-glass-solid` | |
 | Étiquettes | `--label-<teinte>-<nuance>` et `…-fg` | 10 teintes (`green yellow orange red purple blue sky lime pink black`) × `light base dark`. Mêmes valeurs que `lib/colors.ts`. |
 | Fonds | `--board-color-<clé>` · `--board-gradient-<clé>` | Mêmes valeurs que `lib/backgrounds.ts` (on ne persiste que la clé). |
 | Dimensions | `--control-sm/md/lg` 28/32/40 (36/40/44 sur mobile) · `--touch-min` 40 · `--topbar-h` · `--tabbar-h` · `--sidebar-w` 264 · `--list-w` 272 · `--modal-card-w` 768 · `--popover-w` 304 | |
+| Zones de sécurité | `--safe-top` · `--safe-right` · `--safe-bottom` · `--safe-left` | `env(safe-area-inset-*)`, 0 hors des écrans à encoche ou barre d'accueil : marges des éléments collés aux bords. |
 | Mouvement | `--dur-instant` 80 · `-fast` 120 · `-base` 180 · `-slow` 280 ms · `--ease-out` · `--ease-in-out` · `--ease-spring` | Tombent à 0 ms avec `prefers-reduced-motion`. |
-| Empilement | `--z-sticky` 10 · `--z-topbar` 100 · `--z-drawer` 200 · `--z-overlay` 300 · `--z-drag` 400 · `--z-toast` 500 · `--z-tooltip` 600 | Modales et popovers partagent `--z-overlay` : le dernier ouvert est au-dessus. N'inventez pas de z-index. |
+| Empilement | `--z-raised` 1 · `--z-raised-2` 2 · `--z-raised-3` 3 · `--z-raised-4` 4 · `--z-sticky` 10 · `--z-topbar` 100 · `--z-drawer` 200 · `--z-overlay` 300 · `--z-drag` 400 · `--z-toast` 500 · `--z-tooltip` 600 | `--z-raised*` : empilement local à un composant (en-têtes collants d'une grille, poignées), jamais au-delà de 4. Modales et popovers partagent `--z-overlay` : le dernier ouvert est au-dessus. N'inventez pas de z-index. |
 
 ### Thèmes
 
@@ -201,6 +207,10 @@ seulement pour une action), **vide** (`EmptyState` avec action), **erreur** (`Em
 
 - Media queries : `@media (max-width: 639.98px)` et `@media (max-width: 1023.98px)`. En JS :
   `useIsMobile()`, `useIsDesktop()`.
+- Conteneur de requêtes **`toolbar`** : la racine de `BoardPage` déclare `container: toolbar /
+  inline-size`. Les barres d'outils du tableau (en-tête, onglets de vue `Tabs iconOnlyOnMobile`)
+  s'adaptent à la largeur réelle de la page (Planner ouvert, barre latérale dépliée) avec
+  `@container toolbar (max-width: …)` plutôt qu'avec une media query.
 - Cibles tactiles ≥ 40 px sous 640 px : les primitives s'agrandissent seules (`--control-*`) ; pour
   un élément maison, `min-height: var(--touch-min)`.
 - Champs en 16 px sur mobile (sinon iOS zoome) : déjà fait dans `Input`/`Textarea`/`Select`.
@@ -276,7 +286,7 @@ Structure de référence : `features/card/CardModal.tsx` + `CardModal.module.css
 - Padding 24 (16 sur mobile). En-tête : titre `InlineEdit multiline` 22 / 700 Plus Jakarta Sans,
   puis « dans la liste **X** » en 13 px secondaire (X ouvre `MoveCardPicker`). Laisser 40 px à
   droite pour le ✕.
-- ≥ 1024 px : **2 colonnes** — contenu (`minmax(0, 1fr)`) + colonne d'actions de 176 px, `gap 24`.
+- ≥ 1024 px : **2 colonnes** — contenu (`minmax(0, 1fr)`) + colonne d'actions de 200 px, `gap 24`.
   En dessous : 1 colonne, les actions passent sous le contenu en grille de 2.
 - Sections (Description, Checklists, Pièces jointes, Champs, Activité) : `gap 24` entre elles ;
   titre de section 16 / 700 précédé d'une icône 20 px `--text-muted` (gap 12, marge basse 12).

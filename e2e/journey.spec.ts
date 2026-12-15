@@ -228,7 +228,15 @@ test('parcours complet : du tableau vide au rechargement', async ({ page }, test
 
   // --------------------------------------------------------------- 10. vue Calendrier
   await page.getByRole('tab', { name: 'Calendrier', exact: true }).click();
-  await expect(page.getByText('Rédiger le brief').first()).toBeVisible();
+  if (mobile) {
+    // < 640 px : chaque jour résume ses cartes (points + nombre) ; le détail s'ouvre en feuille basse.
+    const grid = page.getByRole('grid', { name: 'Cartes du mois' });
+    await grid.getByRole('button', { name: '1 carte', exact: true }).click();
+    await expect(page.getByRole('dialog').getByRole('link', { name: /Rédiger le brief/ })).toBeVisible();
+    await page.keyboard.press('Escape');
+  } else {
+    await expect(page.getByText('Rédiger le brief').first()).toBeVisible();
+  }
   await expectNoHorizontalScroll(page);
   await page.getByRole('tab', { name: 'Tableau', exact: true }).click();
 

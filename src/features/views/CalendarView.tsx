@@ -113,6 +113,7 @@ export function CalendarView({ boardId }: { boardId: string }) {
                     colorOf={colorOf}
                     editable={editable}
                     limit={mode === 'week' ? 99 : mobile ? 2 : 3}
+                    compact={mode === 'month' && mobile}
                     onCreate={(d, anchor) => setCreating({ day: d, anchor })}
                   />
                 );
