@@ -89,7 +89,7 @@ export function CalendarView({ boardId }: { boardId: string }) {
       <DndContext sensors={sensors} onDragStart={onDragStart} onDragEnd={onDragEnd} onDragCancel={() => setDragging(null)}>
         <div className={styles.panel} data-surface="solid">
           <div role="grid" aria-label={mode === 'month' ? 'Cartes du mois' : 'Cartes de la semaine'} aria-readonly={!editable} className={cx(styles.grid, mode === 'week' && styles.gridWeek)}>
-            {mode === 'month' || !mobile ? (
+            {mode === 'month' ? (
               <div role="row" className={styles.weekdays}>
                 {weekdayLabels(mobile ? 'EEEEEE' : 'EEE').map((d) => (
                   <span key={d} role="columnheader" className={styles.weekdayHead}>

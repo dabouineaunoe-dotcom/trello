@@ -77,6 +77,12 @@
 }
 
 @media (max-width: 639.98px) {
+  .date {
+    flex-basis: 100%;
+  }
+  .time {
+    flex: 1 1 0;
+  }
   .footer {
     flex-wrap: wrap;
   }
@@ -85,5 +91,9 @@
   }
   .footer > * {
     flex: 1;
+  }
+  .footer > .delete {
+    order: 2;
+    flex-basis: 100%;
   }
 }

@@ -61,7 +61,7 @@ export const ListColumn = memo(function ListColumn({ list, board, cards, total, 
         onKeyDown={onKeyDown}
         {...pointerListeners}
       >
-        <button type="button" className={styles.expand} onClick={() => actions.setListCollapsed(list.id, false)} aria-label={`Déplier la liste ${list.title}`}>
+        <button type="button" className={styles.expand} disabled={!canEditBoard} onClick={() => actions.setListCollapsed(list.id, false)} aria-label={`Déplier la liste ${list.title}`}>
           <ChevronsLeftRight aria-hidden />
         </button>
         <h2 className={styles.verticalTitle}>{list.title}</h2>

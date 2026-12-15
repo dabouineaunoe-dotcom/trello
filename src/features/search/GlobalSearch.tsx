@@ -29,8 +29,8 @@ export function GlobalSearch() {
   const groups = useMemo<SearchGroup[]>(() => {
     if (mode === 'mine' && !query.trim()) return [{ title: 'Mes cartes', items: mine.slice(0, 30).map((card) => ({ kind: 'card', card })) }];
     return [
-      { title: 'Cartes', items: found.cards.map((card) => ({ kind: 'card', card })) },
       { title: 'Tableaux', items: found.boards.map((board) => ({ kind: 'board', board })) },
+      { title: 'Cartes', items: found.cards.map((card) => ({ kind: 'card', card })) },
     ];
   }, [mode, query, mine, found]);
   const flat = useMemo(() => groups.flatMap((g) => g.items), [groups]);

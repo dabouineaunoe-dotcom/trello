@@ -155,4 +155,14 @@
   .option {
     min-height: 52px;
   }
+  .title {
+    display: -webkit-box;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 2;
+    white-space: normal;
+    overflow-wrap: anywhere;
+  }
+  .enter {
+    display: none;
+  }
 }

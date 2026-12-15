@@ -62,8 +62,12 @@ export function ListHeader({ list, board, countText, canEditBoard, canEditCards,
           { id: 'archive', label: 'Archiver la liste', icon: <Archive />, onSelect: () => actions.archiveList(list.id) },
         ] satisfies MenuItem[])
       : []),
-    { type: 'separator' },
-    { id: 'collapse', label: 'Replier la liste', icon: <ChevronsRightLeft />, onSelect: () => actions.setListCollapsed(list.id, true) },
+    ...(canEditBoard
+      ? ([
+          { type: 'separator' },
+          { id: 'collapse', label: 'Replier la liste', icon: <ChevronsRightLeft />, onSelect: () => actions.setListCollapsed(list.id, true) },
+        ] satisfies MenuItem[])
+      : []),
   ];
 
   return (
@@ -80,7 +84,7 @@ export function ListHeader({ list, board, countText, canEditBoard, canEditCards,
       <span className={styles.count} aria-hidden>
         {countText}
       </span>
-      <IconButton {...menu.triggerProps} size="sm" icon={<MoreHorizontal />} label={`Actions de la liste ${list.title}`} tooltip={false} />
+      {items.length > 0 ? <IconButton {...menu.triggerProps} size="sm" icon={<MoreHorizontal />} label={`Actions de la liste ${list.title}`} tooltip={false} /> : null}
       <Menu open={menu.open} onClose={menu.close} anchorRef={menu.anchorRef} items={items} title="Actions de la liste" />
       <Popover
         open={screen !== null}

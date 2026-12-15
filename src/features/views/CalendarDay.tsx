@@ -73,8 +73,9 @@ export function CalendarDay({ day, mode, outside, cards, events, labels, colorOf
         ))}
         {hidden > 0 ? (
           <>
-            <button {...more.triggerProps} type="button" className={styles.more}>
-              +{hidden} de plus
+            <button {...more.triggerProps} type="button" className={styles.more} aria-label={`Afficher les ${total} éléments du ${full}`}>
+              +{hidden}
+              <span className={styles.moreText}> de plus</span>
             </button>
             <Popover open={more.open} onClose={more.close} anchorRef={more.anchorRef} title={full.charAt(0).toUpperCase() + full.slice(1)} width={280}>
               <div className={styles.moreList}>

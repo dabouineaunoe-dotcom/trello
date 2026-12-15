@@ -35,6 +35,7 @@ function Row({ card, board, lists, people, editable }: { card: Card; board: Boar
       <th scope="row" className={cx(styles.td, styles.titleCell)}>
         <span className={styles.titleInner}>
           <Checkbox
+            className={styles.check}
             shape="round"
             size="sm"
             checked={card.dueComplete}

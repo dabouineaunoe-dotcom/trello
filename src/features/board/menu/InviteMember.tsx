@@ -62,7 +62,9 @@ export function InviteMember({ board }: { board: Board }) {
           Créer « {name} » et l’inviter
         </Button>
       ) : null}
-      {candidates.length === 0 && !(local && name) ? <p className={s.itemMeta}>{name ? 'Personne ne correspond à cette recherche.' : 'Tout le monde est déjà membre.'}</p> : null}
+      {candidates.length === 0 && !(local && name) ? (
+        <p className={s.itemMeta}>{name ? 'Personne ne correspond à cette recherche.' : local ? 'Saisissez un nom pour ajouter une personne au tableau.' : 'Toutes les personnes proposées sont déjà membres.'}</p>
+      ) : null}
     </section>
   );
 }

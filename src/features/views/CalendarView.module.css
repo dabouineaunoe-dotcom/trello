@@ -49,6 +49,8 @@
 }
 
 .overlaySwitch {
+  /* Le libellé de l'interrupteur suit --text : en clair sur le verre. */
+  --text: var(--on-glass);
   display: inline-flex;
   align-items: center;
   gap: var(--space-2);
@@ -127,7 +129,7 @@
 }
 
 .cellsMonth {
-  grid-auto-rows: minmax(116px, 1fr);
+  grid-auto-rows: minmax(max-content, 1fr);
 }
 
 .cellsWeek {
@@ -135,10 +137,12 @@
 }
 
 .day {
+  container-type: inline-size;
   display: flex;
   flex-direction: column;
   gap: var(--space-1);
   min-width: 0;
+  min-height: 88px;
   padding: 6px;
   box-shadow:
     inset -1px 0 0 var(--border),
@@ -232,6 +236,28 @@
   flex-direction: column;
   gap: var(--space-1);
   min-height: 0;
+}
+
+.dayWeek .dayHead {
+  padding-bottom: var(--space-1);
+}
+
+.dayWeek .dayNumber {
+  font-size: var(--text-md);
+}
+
+.dayWeek .chipTitle {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 3;
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+
+.dayWeek .chip {
+  align-items: flex-start;
+  padding-top: var(--space-1);
+  padding-bottom: var(--space-1);
 }
 
 /* ---- Pastilles ---- */
@@ -398,6 +424,13 @@
   white-space: nowrap;
 }
 
+/* Case étroite : l'heure cède la place au titre. */
+@container (max-width: 120px) {
+  .chipTime {
+    display: none;
+  }
+}
+
 @media (max-width: 1023.98px) {
   .period {
     font-size: var(--text-lg);
@@ -416,17 +449,25 @@
     margin-left: var(--space-1);
   }
   .tools {
-    justify-content: flex-start;
+    flex-wrap: nowrap;
+    justify-content: space-between;
     width: 100%;
+  }
+  .undated {
+    display: none;
+  }
+  .overlaySwitch {
+    min-height: var(--control-lg);
   }
   .weekdayHead {
     padding: var(--space-1);
     text-align: center;
   }
   .cellsMonth {
-    grid-auto-rows: minmax(92px, 1fr);
+    grid-auto-rows: minmax(max-content, 1fr);
   }
   .day {
+    min-height: 76px;
     padding: 2px;
   }
   .dayHead {
@@ -452,6 +493,9 @@
   .more {
     padding: 0 2px;
     font-size: var(--text-2xs);
+  }
+  .moreText {
+    display: none;
   }
   /* Semaine : jours empilés en agenda vertical. */
   .cellsWeek {

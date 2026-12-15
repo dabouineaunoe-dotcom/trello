@@ -161,3 +161,8 @@
   font-size: var(--text-xs);
   line-height: var(--leading-snug);
 }
+
+.roleSelect {
+  flex: none;
+  width: 136px;
+}

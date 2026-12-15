@@ -18,6 +18,15 @@
   height: 1px;
 }
 
+.empty {
+  margin: var(--space-8) auto;
+}
+
+/* Pas d'aimantation pendant un glisser : le défilement automatique reste fluide. */
+.canvas.dragging {
+  scroll-snap-type: none;
+}
+
 @media (max-width: 639.98px) {
   .canvas {
     gap: var(--space-2);

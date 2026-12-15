@@ -139,6 +139,10 @@
   min-width: 0;
 }
 
+.check {
+  flex: none;
+}
+
 .cardLink {
   min-width: 0;
   color: var(--text);
@@ -157,7 +161,11 @@
   text-decoration: underline;
 }
 
-.done .cardLink {
+.done .check {
+  flex: none;
+}
+
+.cardLink {
   color: var(--text-muted);
 }
 

@@ -11,6 +11,7 @@ import { ListPreview } from './list/ListPreview';
 import { usePerms } from './usePerms';
 import { useBoardCards, useBoardLists } from '@/store';
 import type { Board, Card, ID } from '@/types';
+import { EmptyState, cx } from '@/ui';
 
 const dropAnimation: DropAnimation = {
   duration: 180,
@@ -40,7 +41,7 @@ export function BoardCanvas({ board }: { board: Board }) {
 
   return (
     <DndContext {...dnd.context} measuring={{ droppable: { strategy: MeasuringStrategy.Always } }} autoScroll={{ threshold: { x: 0.12, y: 0.18 }, acceleration: 12 }}>
-      <div className={styles.canvas} role="region" aria-label={`Listes du tableau ${board.title}`}>
+      <div className={cx(styles.canvas, dnd.activeId && styles.dragging)} role="region" aria-label={`Listes du tableau ${board.title}`}>
         <SortableContext items={listIds.map(listDndId)} strategy={horizontalListSortingStrategy}>
           {lists.map((list) => (
             <ListColumn
@@ -56,6 +57,9 @@ export function BoardCanvas({ board }: { board: Board }) {
           ))}
         </SortableContext>
         {perms.editBoard ? <AddList boardId={board.id} empty={lists.length === 0} /> : null}
+        {!perms.editBoard && lists.length === 0 ? (
+          <EmptyState tone="glass" compact title="Ce tableau n’a pas encore de liste" description="Ses membres n’ont rien ajouté pour l’instant." className={styles.empty} />
+        ) : null}
         <div className={styles.endSpacer} aria-hidden />
       </div>
       {/* zIndex = --z-drag (DESIGN § 2) */}

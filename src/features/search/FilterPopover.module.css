@@ -90,8 +90,7 @@
 }
 
 .segmented {
-  display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
+  display: flex;
   gap: 2px;
   padding: 2px;
   border-radius: var(--radius-md);
@@ -100,7 +99,9 @@
 
 .segment {
   position: relative;
+  flex: 1 1 auto;
   display: flex;
+  white-space: nowrap;
   align-items: center;
   justify-content: center;
   min-height: var(--control-sm);

@@ -37,6 +37,7 @@ export function MembersSection({ board }: { board: Board }) {
                 </span>
                 {admin ? (
                   <Select
+                    wrapperClassName={s.roleSelect}
                     size="sm"
                     aria-label={`Rôle de ${name}`}
                     value={role}
