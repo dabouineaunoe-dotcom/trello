@@ -6,7 +6,7 @@ import { navigate } from '@/app/router';
 import { ROLE_DESCRIPTION, ROLE_LABEL } from '@/lib/permissions';
 import { actions, useMe, useMembers } from '@/store';
 import { BOARD_ROLES, type Board, type BoardRole } from '@/types';
-import { Avatar, IconButton, Select } from '@/ui';
+import { Avatar, IconButton, Select, cx } from '@/ui';
 
 /** « Membres et rôles » (SPEC §5.7) : rôles, retrait, départ, invitation. Il reste toujours un admin. */
 export function MembersSection({ board }: { board: Board }) {
@@ -31,7 +31,7 @@ export function MembersSection({ board }: { board: Board }) {
             return (
               <li key={id} className={s.item}>
                 <Avatar name={name} color={person?.color} src={person?.avatarUrl} size="md" tooltip={false} />
-                <span className={s.itemTitle}>
+                <span className={cx(s.itemTitle, s.itemTitleTruncate)} title={self ? `${name} (vous)` : name}>
                   {name}
                   {self ? <span className={s.itemMeta}> (vous)</span> : null}
                 </span>

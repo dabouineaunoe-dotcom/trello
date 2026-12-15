@@ -1,6 +1,7 @@
 import { Plus, X } from 'lucide-react';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import styles from './Checklists.module.css';
+import { clearItemFormRequest, isItemFormRequested } from '../lib/checklistFocus';
 import { useDraft } from '../lib/drafts';
 import { actions } from '@/store';
 import { Button, IconButton, Textarea } from '@/ui';
@@ -10,7 +11,10 @@ import { Button, IconButton, Textarea } from '@/ui';
  * ferme ; le brouillon survit à une perte de focus. Coller plusieurs lignes ajoute un item par ligne.
  */
 export function AddItemForm({ cardId, checklistId }: { cardId: string; checklistId: string }) {
-  const [open, setOpen] = useState(false);
+  // Ouvert d'emblée pour une checklist qui vient d'être créée (AddChecklistPicker).
+  const [open, setOpen] = useState(() => isItemFormRequested(checklistId));
+
+  useEffect(() => clearItemFormRequest(checklistId), [checklistId]);
   const [draft, setDraft] = useDraft(`${cardId}:item:${checklistId}`);
   const text = draft ?? '';
 

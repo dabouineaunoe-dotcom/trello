@@ -75,15 +75,19 @@ describe('CardModal', () => {
 
   it('montre « Planifier dans l’agenda » seulement si une fonction est enregistrée', async () => {
     await render(createElement(CardModal, { cardId, onClose: () => undefined }));
-    expect(buttons()).not.toContain('Planifier dans l’agenda');
+    const planButton = () => document.body.querySelector<HTMLButtonElement>('button[aria-label="Planifier dans l’agenda"]');
+    expect(planButton()).toBeNull();
     const calls: string[] = [];
     let unregister = () => undefined as void;
     await act(async () => {
       unregister = registerPlanInCalendar(({ cardId: id }) => calls.push(id));
       await Promise.resolve();
     });
-    const plan = Array.from(document.body.querySelectorAll('button')).find((b) => b.textContent === 'Planifier dans l’agenda');
-    expect(plan).toBeDefined();
+    const plan = planButton();
+    expect(plan).not.toBeNull();
+    // Libellé visible court, libellé complet en nom accessible et en infobulle.
+    expect(plan?.textContent).toBe('Planifier');
+    expect(plan?.title).toBe('Planifier dans l’agenda');
     act(() => plan?.click());
     expect(calls).toEqual([cardId]);
     act(() => unregister());

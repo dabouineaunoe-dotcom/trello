@@ -68,8 +68,16 @@ export function CardSidebar({ card, canEdit, canComment }: { card: Card; canEdit
             </>
           ) : null}
           {plan && canComment ? (
-            <Button variant="subtle" alignStart fullWidth iconLeft={<CalendarClock />} onClick={(e) => plan({ cardId: id, anchor: e.currentTarget })}>
-              Planifier dans l’agenda
+            <Button
+              variant="subtle"
+              alignStart
+              fullWidth
+              iconLeft={<CalendarClock />}
+              title="Planifier dans l’agenda"
+              aria-label="Planifier dans l’agenda"
+              onClick={(e) => plan({ cardId: id, anchor: e.currentTarget })}
+            >
+              Planifier
             </Button>
           ) : null}
           {canComment ? (

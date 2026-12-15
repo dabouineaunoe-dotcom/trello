@@ -1,6 +1,8 @@
 import { useDraggable } from '@dnd-kit/core';
 import { Check } from 'lucide-react';
+import { forwardRef, type ButtonHTMLAttributes } from 'react';
 import styles from './CalendarView.module.css';
+import { daySummaryLabel } from './calendarModel';
 import { swallowClickAfterDrag } from './dragGuard';
 import { routeHash } from '@/app/router';
 import { formatFull, formatTime, parseDate } from '@/lib/dates';
@@ -10,9 +12,13 @@ import { LABEL_COLORS } from '@/types';
 import { cx } from '@/ui';
 
 const COLORS = new Set<string>(LABEL_COLORS);
+/** Couleur CSS de la première étiquette, ou `undefined`. */
+const labelColor = (label: Label | undefined): string | undefined => (label && COLORS.has(label.color) ? `var(--label-${label.color}-base)` : undefined);
 /** Couleur de la première étiquette, en filet à gauche de la pastille. */
-const accentStyle = (label: Label | undefined) =>
-  label && COLORS.has(label.color) ? ({ ['--chip-accent' as string]: `var(--label-${label.color}-base)` } as const) : undefined;
+const accentStyle = (label: Label | undefined) => {
+  const color = labelColor(label);
+  return color ? ({ ['--chip-accent' as string]: color } as const) : undefined;
+};
 
 const timeOf = (iso: string | undefined): string => {
   const d = parseDate(iso);
@@ -64,3 +70,27 @@ export function EventChip({ event, color }: { event: CalendarEvent; color: strin
     </span>
   );
 }
+
+export interface DaySummaryProps extends Omit<ButtonHTMLAttributes<HTMLButtonElement>, 'children'> {
+  cards: readonly Card[];
+  events: readonly CalendarEvent[];
+  labelOf: (card: Card) => Label | undefined;
+  colorOf: (calendarId: string) => string;
+}
+
+/** Mois < 640 px : un point par élément (3 au plus, couleur d'étiquette ou d'agenda) et le nombre. */
+export const DaySummary = forwardRef<HTMLButtonElement, DaySummaryProps>(function DaySummary({ cards, events, labelOf, colorOf, className, ...rest }, ref) {
+  const dots = [...cards.map((c) => labelColor(labelOf(c)) ?? 'var(--text-muted)'), ...events.map((e) => colorOf(e.calendarId))].slice(0, 3);
+  return (
+    <button ref={ref} type="button" className={cx(styles.summary, className)} aria-label={daySummaryLabel(cards.length, events.length)} {...rest}>
+      <span className={styles.summaryDots} aria-hidden>
+        {dots.map((color, i) => (
+          <span key={i} className={styles.summaryDot} style={{ ['--dot-color' as string]: color }} />
+        ))}
+      </span>
+      <span className={styles.summaryCount} aria-hidden>
+        {cards.length + events.length}
+      </span>
+    </button>
+  );
+});

@@ -166,8 +166,9 @@ test('parcours complet : du tableau vide au rechargement', async ({ page }, test
   // Checklist + un élément
   await sidebarAction(page, 'Checklist');
   await popover(page, 'Ajouter une checklist').getByRole('button', { name: 'Ajouter la checklist' }).click();
-  await dialog.getByRole('button', { name: 'Ajouter un élément' }).click();
-  const item = dialog.getByLabel('Nouvel élément');
+  // Le formulaire du premier élément s'ouvre seul, focus dedans.
+  const item = dialog.getByRole('textbox', { name: 'Nouvel élément' });
+  await expect(item).toBeFocused();
   await item.fill('Valider le plan');
   await item.press('Enter');
   await item.press('Escape');

@@ -162,7 +162,16 @@
   line-height: var(--leading-snug);
 }
 
-.roleSelect {
+/* Rôle : largeur fixe pour laisser au nom toute la place restante (une ligne à 360 px). La
+   sélection `.item >` passe devant la largeur par défaut du contrôle. */
+.item > .roleSelect {
   flex: none;
-  width: 136px;
+  width: 128px;
+}
+
+/* Nom d'une personne : une seule ligne, tronqué au besoin (nom complet en infobulle). */
+.itemTitleTruncate {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }

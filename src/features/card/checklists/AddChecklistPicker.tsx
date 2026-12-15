@@ -1,4 +1,5 @@
 import { useMemo, useState } from 'react';
+import { requestItemForm } from '../lib/checklistFocus';
 import p from '../pickers/pickers.module.css';
 import { actions, useBoardCards, useCard } from '@/store';
 import { Button, Input, Select } from '@/ui';
@@ -20,7 +21,9 @@ export function AddChecklistPicker({ cardId, onClose }: { cardId: string; onClos
 
   const add = () => {
     const [srcCard, srcList] = source.split(':');
-    actions.addChecklist(cardId, title, srcCard && srcList ? { cardId: srcCard, checklistId: srcList } : undefined);
+    const created = actions.addChecklist(cardId, title, srcCard && srcList ? { cardId: srcCard, checklistId: srcList } : undefined);
+    // Enchaîne sur la saisie du premier élément (formulaire ouvert, focus dedans).
+    if (created) requestItemForm(created);
     onClose();
   };
 

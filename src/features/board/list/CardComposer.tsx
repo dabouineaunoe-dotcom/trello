@@ -85,6 +85,7 @@ export function CardComposer({ listId, position, afterCardId }: { listId: ID; po
         aria-label="Titre de la nouvelle carte"
         placeholder="Saisissez un titre ou collez plusieurs lignes…"
         className={styles.field}
+        wrapperClassName={styles.frame}
         onChange={(e) => {
           boardUi.setDraft(listId, e.target.value);
           if (pending) setPending(null);

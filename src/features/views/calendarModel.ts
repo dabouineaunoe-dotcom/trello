@@ -61,3 +61,13 @@ export function dueOnDay(current: string | undefined, day: Date): string {
   const minutes = previous ? previous.getMinutes() : 0;
   return new Date(day.getFullYear(), day.getMonth(), day.getDate(), hours, minutes).toISOString();
 }
+
+const plural = (n: number, one: string, many: string) => `${n} ${n > 1 ? many : one}`;
+
+/** Nom accessible du résumé d'un jour (mois < 640 px) : « 2 cartes », « 1 carte et 1 événement ». */
+export function daySummaryLabel(cardCount: number, eventCount: number): string {
+  const cards = plural(cardCount, 'carte', 'cartes');
+  if (eventCount === 0) return cards;
+  const events = plural(eventCount, 'événement', 'événements');
+  return cardCount === 0 ? events : `${cards} et ${events}`;
+}
