@@ -7,7 +7,7 @@ import { rememberPeople } from './v2/peopleCache';
 import { nowISO } from '@/lib/dates';
 import { deriveBoardKeys, deriveCardNumbers } from '@/lib/numbering';
 import type { Platform, PlatformLimits, StorageError } from '@/platform/types';
-import { COLLECTION_NAMES, OPTIONAL_COLLECTIONS, type CollectionName } from '@/types';
+import { COLLECTION_NAMES, OPTIONAL_COLLECTIONS } from '@/types';
 import { toast } from '@/ui/Toast/toastStore';
 
 enablePatches();
@@ -20,6 +20,12 @@ const DEFAULT_LIMITS: PlatformLimits = { maxAttachmentBytes: 300_000, maxActivit
 let engine: SyncEngine | null = null;
 let limits: PlatformLimits = DEFAULT_LIMITS;
 let loadTimer: ReturnType<typeof setTimeout> | null = null;
+let identity: Platform['identity'] | null = null;
+
+/** Adaptateur d'identité branché par `initStore` (`null` avant) — e-mail pour les abonnements. */
+export function getStoreIdentity(): Platform['identity'] | null {
+  return identity;
+}
 
 const REJECTION_MESSAGES: Record<string, string> = {
   denied: 'Modification refusée : vous n’avez pas les droits d’écriture sur ces données.',
@@ -75,6 +81,7 @@ function endLoading(): void {
 export async function initStore(platform: Platform): Promise<void> {
   engine?.stop();
   limits = platform.limits;
+  identity = platform.identity;
   const [me, canWrite] = await Promise.all([platform.identity.me(), platform.identity.canWrite()]);
   rememberPeople([me]);
   useStore.setState((s) => ({
@@ -93,7 +100,7 @@ export async function initStore(platform: Platform): Promise<void> {
     onWriteRejected: (error: StorageError, what) => {
       // v2 : un refus sur une collection facultative (règles anciennes…) reste local et discret,
       // sauf pour l'abonnement e-mail, que la personne vient de demander.
-      if (what !== 'prefs' && OPTIONAL_COLLECTIONS.includes(what as CollectionName)) {
+      if (what !== 'prefs' && OPTIONAL_COLLECTIONS.includes(what)) {
         if (what === 'subscriptions') toast.error('Préférence e-mail non enregistrée.');
         return;
       }
@@ -203,6 +210,7 @@ export function flushWrites(): void {
 export function resetStoreForTests(overrides: Partial<AppState> = {}): void {
   engine?.stop();
   engine = null;
+  identity = null;
   limits = DEFAULT_LIMITS;
   endLoading();
   toast.clear();

@@ -1,9 +1,10 @@
-import { Keyboard, Monitor, Moon, Sun } from 'lucide-react';
+import { CirclePause, Keyboard, Monitor, Moon, Snail, Sparkles, Sun } from 'lucide-react';
 import type { RefObject } from 'react';
 import styles from './menus.module.css';
 import { appUi } from '../uiStore';
+import { MOTION_OPTIONS } from '@/features/backgrounds';
 import { actions, useMe, usePrefs, useSync } from '@/store';
-import type { ThemePref } from '@/types';
+import type { BackgroundMotion, ThemePref } from '@/types';
 import { Avatar, IconButton, Menu, usePopover, type MenuItem } from '@/ui';
 
 const THEMES: { id: ThemePref; label: string; icon: JSX.Element }[] = [
@@ -19,6 +20,20 @@ function themeItems(current: ThemePref): MenuItem[] {
     icon: t.icon,
     checked: current === t.id,
     onSelect: () => actions.setTheme(t.id),
+  }));
+}
+
+const MOTION_ICONS: Record<BackgroundMotion, JSX.Element> = { on: <Sparkles />, reduced: <Snail />, off: <CirclePause /> };
+
+/** Préférence « Animations des fonds » (SPEC §12) : activées, réduites, désactivées. */
+function motionItems(current: BackgroundMotion): MenuItem[] {
+  return MOTION_OPTIONS.map((m) => ({
+    id: `motion-${m.id}`,
+    label: m.label,
+    icon: MOTION_ICONS[m.id],
+    checked: current === m.id,
+    keepOpen: true,
+    onSelect: () => actions.setBackgroundMotion(m.id),
   }));
 }
 
@@ -47,14 +62,17 @@ export interface AccountMenuProps {
   anchorRef: RefObject<HTMLElement>;
 }
 
-/** Menu du compte : identité, thème, aide. Feuille basse sur mobile (onglet « Compte »). */
+/** Menu du compte : identité, thème, animations des fonds, aide. Feuille basse sur mobile (onglet « Compte »). */
 export function AccountMenu({ open, onClose, anchorRef }: AccountMenuProps) {
   const me = useMe();
-  const theme = usePrefs().theme;
+  const { theme, backgroundMotion } = usePrefs();
   const persistence = useSync().persistence;
   const items: MenuItem[] = [
     { type: 'heading', label: 'Thème' },
     ...themeItems(theme),
+    { type: 'separator' },
+    { type: 'heading', label: 'Animations des fonds' },
+    ...motionItems(backgroundMotion),
     { type: 'separator' },
     { id: 'shortcuts', label: 'Raccourcis clavier', icon: <Keyboard />, hint: '?', onSelect: appUi.openShortcuts },
   ];

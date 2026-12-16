@@ -1,4 +1,4 @@
-import { ANIMATED_FALLBACK_CSS, backgroundCss } from '@/lib/backgrounds';
+import { ANIMATED_FALLBACK_CSS, backgroundCss, backgroundFilter } from '@/lib/backgrounds';
 import type { BoardBackground } from '@/types';
 
 /** Technique d'une animation : calques CSS seuls, ou calques CSS + un `<canvas>` 2D léger. */
@@ -73,7 +73,7 @@ export const ANIMATED_BACKGROUNDS: readonly AnimatedBackgroundDef[] = [
     name: 'Nuit étoilée',
     description: 'Étoiles qui scintillent, une étoile filante de temps en temps',
     engine: 'css',
-    layers: 7,
+    layers: 8,
     still:
       'radial-gradient(ellipse 90% 40% at 60% 40%, rgba(96, 86, 190, 0.28), transparent 70%), linear-gradient(180deg, #070a20 0%, #101a42 58%, #1d2554 100%)',
   },
@@ -140,4 +140,9 @@ export function stillBackgroundCss(bg: BoardBackground | undefined): string {
 /** Nom lisible d'un fond (« Aurore boréale », « Photo »…) pour les libellés accessibles. */
 export function animatedName(id: string): string {
   return BY_ID.get(id)?.name ?? 'Fond animé';
+}
+
+/** Un fond a besoin du calque `BoardBackdrop` s'il est animé ou si c'est une photo floutée. */
+export function needsBackdrop(bg: BoardBackground | undefined): boolean {
+  return bg?.kind === 'animated' || backgroundFilter(bg) !== undefined;
 }

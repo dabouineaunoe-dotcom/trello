@@ -1,7 +1,7 @@
 import { Star } from 'lucide-react';
 import styles from './BoardLinks.module.css';
 import { routeHash } from '../router';
-import { backgroundStyle } from '@/lib/backgrounds';
+import { stillBackgroundCss } from '@/features/backgrounds';
 import type { Board } from '@/types';
 import { cx } from '@/ui';
 
@@ -27,7 +27,7 @@ export function BoardLinks({ boards, activeId, starredIds = [], tone = 'surface'
             aria-current={board.id === activeId ? 'page' : undefined}
             onClick={onNavigate}
           >
-            <span className={styles.thumb} style={backgroundStyle(board.background)} aria-hidden />
+            <span className={styles.thumb} style={{ background: stillBackgroundCss(board.background) }} aria-hidden />
             <span className={styles.title}>{board.title}</span>
             {starredIds.includes(board.id) ? <Star className={styles.star} aria-label="Favori" /> : null}
           </a>

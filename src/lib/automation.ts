@@ -6,7 +6,7 @@
  * Garde-fous : une règle ne se déclenche jamais sur un événement que sa propre chaîne a produit
  * (`chain`), et la chaîne s'arrête à `MAX_AUTOMATION_DEPTH` règles enchaînées.
  */
-import type { Automation, AutomationAction, AutomationCondition, AutomationTrigger, Card, ID, MemberId, PrState } from '@/types';
+import type { Automation, AutomationCondition, AutomationTrigger, Card, ID, MemberId, PrState } from '@/types';
 
 export const MAX_AUTOMATION_DEPTH = 3;
 /** Plafond d'actions appliquées par modification (sécurité supplémentaire). */
@@ -95,7 +95,7 @@ export function ruleReferences(rule: Pick<Automation, 'trigger' | 'conditions' |
     if (c.type === 'inList') listIds.add(c.listId);
     if (c.type === 'hasLabel' || c.type === 'notHasLabel') labelIds.add(c.labelId);
   }
-  for (const a of rule.actions as AutomationAction[]) {
+  for (const a of rule.actions) {
     if (a.type === 'moveToList') listIds.add(a.listId);
     if (a.type === 'addLabel' || a.type === 'removeLabel') labelIds.add(a.labelId);
   }

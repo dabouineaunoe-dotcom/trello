@@ -33,15 +33,15 @@ const mod = (a: number, n: number): number => ((a % n) + n) % n;
 /** Particules lumineuses : poussières dorées et lilas qui montent en se balançant. */
 function particles(seed: number): CanvasScene {
   const rnd = prng(seed);
-  const items = Array.from({ length: 90 }, () => ({
+  const items = Array.from({ length: 120 }, () => ({
     x: rnd(),
     y: rnd(),
     speed: 7 + rnd() * 13,
     sway: 8 + rnd() * 22,
     swayFreq: 0.12 + rnd() * 0.25,
     phase: rnd() * TAU,
-    size: 7 + rnd() * rnd() * 30,
-    alpha: 0.3 + rnd() * 0.5,
+    size: 9 + rnd() * rnd() * 38,
+    alpha: 0.5 + rnd() * 0.5,
     pulse: 0.3 + rnd() * 0.6,
     warm: rnd() < 0.68,
   }));
@@ -49,10 +49,10 @@ function particles(seed: number): CanvasScene {
   let cool: HTMLCanvasElement | undefined;
   return {
     draw(ctx, w, h, t) {
-      warm ??= glowSprite('255, 214, 150', 0.12);
-      cool ??= glowSprite('196, 180, 255', 0.12);
+      warm ??= glowSprite('255, 220, 160', 0.16);
+      cool ??= glowSprite('206, 190, 255', 0.16);
       const s = sizeScale(w, h);
-      const n = densityCount(w, h, 16000, 12, items.length);
+      const n = densityCount(w, h, 11000, 14, items.length);
       const margin = 40 * s;
       const span = h + margin * 2;
       for (let i = 0; i < n; i += 1) {
@@ -74,7 +74,7 @@ function particles(seed: number): CanvasScene {
 /** Constellation : points en dérive lente (courbes de Lissajous), reliés quand ils sont proches. */
 function constellation(seed: number): CanvasScene {
   const rnd = prng(seed);
-  const items = Array.from({ length: 64 }, () => ({
+  const items = Array.from({ length: 84 }, () => ({
     cx: rnd(),
     cy: rnd(),
     ax: 0.04 + rnd() * 0.09,
@@ -94,7 +94,7 @@ function constellation(seed: number): CanvasScene {
     draw(ctx, w, h, t) {
       glow ??= glowSprite('170, 205, 255', 0.1);
       const s = sizeScale(w, h);
-      const n = densityCount(w, h, 20000, 10, items.length);
+      const n = densityCount(w, h, 17000, 10, items.length);
       const reach = 150 * clamp(s, 0.42, 1.25);
       for (let i = 0; i < n; i += 1) {
         const p = items[i];
@@ -147,7 +147,7 @@ function constellation(seed: number): CanvasScene {
 /** Lucioles : errance lente et clignotement, chacune à son rythme. */
 function fireflies(seed: number): CanvasScene {
   const rnd = prng(seed);
-  const items = Array.from({ length: 28 }, () => ({
+  const items = Array.from({ length: 36 }, () => ({
     cx: 0.06 + rnd() * 0.88,
     cy: 0.12 + rnd() * 0.82,
     a1: 0.05 + rnd() * 0.09,
@@ -157,14 +157,14 @@ function fireflies(seed: number): CanvasScene {
     p1: rnd() * TAU,
     p2: rnd() * TAU,
     blink: 0.35 + rnd() * 0.55,
-    size: 16 + rnd() * 20,
+    size: 20 + rnd() * 26,
   }));
   let glow: HTMLCanvasElement | undefined;
   return {
     draw(ctx, w, h, t) {
       glow ??= glowSprite('214, 246, 132', 0.14);
       const s = sizeScale(w, h);
-      const n = densityCount(w, h, 42000, 6, items.length);
+      const n = densityCount(w, h, 34000, 6, items.length);
       for (let i = 0; i < n; i += 1) {
         const p = items[i];
         if (!p) continue;
@@ -221,10 +221,21 @@ function snow(seed: number): CanvasScene {
   };
 }
 
+export interface CanvasSceneDef {
+  create: (seed: number) => CanvasScene;
+  /**
+   * Cadence à pleine vitesse (≤ 30). Une scène lente n'a pas besoin de plus : à 6 px/s, 15 images
+   * par seconde déplacent un point de moins d'un demi-pixel par image.
+   */
+  fps: number;
+  /** Fraction de la résolution d'affichage : des halos flous se dessinent sans perte à moitié moins de pixels. */
+  resolution: number;
+}
+
 /** Scènes de canevas par identifiant d'animation. */
-export const CANVAS_SCENES: Readonly<Record<string, (seed: number) => CanvasScene>> = {
-  particles,
-  constellation,
-  fireflies,
-  snow,
+export const CANVAS_SCENES: Readonly<Record<string, CanvasSceneDef>> = {
+  particles: { create: particles, fps: 20, resolution: 0.6 },
+  constellation: { create: constellation, fps: 12, resolution: 0.75 },
+  fireflies: { create: fireflies, fps: 15, resolution: 0.5 },
+  snow: { create: snow, fps: 20, resolution: 0.6 },
 };

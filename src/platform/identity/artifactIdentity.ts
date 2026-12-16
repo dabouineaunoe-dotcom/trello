@@ -52,6 +52,17 @@ export class ArtifactIdentity implements IdentityAdapter {
     return (await this.user.search(query)).map(fromProfile);
   }
 
+  /** Exige `user: { scopes: ['profile', 'email'] }` dans la déclaration ; sinon `null`. */
+  async email(): Promise<string | null> {
+    if (!this.user) return null;
+    try {
+      const viewer = await this.user.me();
+      return viewer.email || (await this.user.email()) || null;
+    } catch {
+      return null;
+    }
+  }
+
   async canWrite(): Promise<boolean | null> {
     if (!this.user) return null;
     return this.user.can('data.write');

@@ -57,19 +57,71 @@ export function createFrameClock(options: { fps: number; timeScale: number; star
   };
 }
 
-export interface CanvasLoopOptions {
-  /** 0 = image fixe (une image à `STILL_TIME`, redessinée au redimensionnement). */
+export interface TickerOptions {
+  /** 0 = aucune image (scène fixe). */
   fps: number;
   timeScale: number;
   /** Pause demandée par l'appelant (tableau masqué). L'onglet caché met en pause de lui-même. */
   paused?: boolean;
-  dprCap?: number;
+  /** Temps virtuel de départ (s). */
+  startTime?: number;
+}
+
+export interface Ticker {
+  /** Temps virtuel courant (s). */
+  time(): number;
+  stop(): void;
 }
 
 /**
- * Monte une scène sur un canevas : dimensionnement (ResizeObserver, DPR plafonné), boucle
- * `requestAnimationFrame` limitée en cadence, pause quand `document.hidden`. Renvoie le nettoyage
- * (annule l'image en attente, débranche les écouteurs et l'observateur).
+ * Boucle `requestAnimationFrame` limitée en cadence : appelle `onFrame(t)` au plus `fps` fois par
+ * seconde, s'arrête quand `document.hidden` et reprend au retour, sans saut de temps. `stop()`
+ * annule l'image en attente et débranche l'écouteur.
+ */
+export function startTicker(options: TickerOptions, onFrame: (t: number) => void): Ticker {
+  const clock = createFrameClock(options);
+  const animated = options.fps > 0 && options.timeScale > 0 && !options.paused;
+  let frame = 0;
+  let stopped = false;
+  const loop = (now: number) => {
+    frame = 0;
+    if (stopped) return;
+    const t = clock.tick(now);
+    if (t !== null) onFrame(t);
+    frame = requestAnimationFrame(loop);
+  };
+  const start = () => {
+    if (stopped || frame !== 0 || !animated || document.hidden) return;
+    clock.resume();
+    frame = requestAnimationFrame(loop);
+  };
+  const halt = () => {
+    if (frame !== 0) cancelAnimationFrame(frame);
+    frame = 0;
+  };
+  const onVisibility = () => (document.hidden ? halt() : start());
+  if (animated) document.addEventListener('visibilitychange', onVisibility);
+  start();
+  return {
+    time: clock.time,
+    stop() {
+      stopped = true;
+      halt();
+      document.removeEventListener('visibilitychange', onVisibility);
+    },
+  };
+}
+
+export interface CanvasLoopOptions extends TickerOptions {
+  dprCap?: number;
+  /** Fraction de la résolution d'affichage réellement dessinée (1 par défaut). */
+  resolution?: number;
+}
+
+/**
+ * Monte une scène sur un canevas : dimensionnement (ResizeObserver, DPR plafonné) et boucle
+ * limitée en cadence. `fps: 0` = image fixe (une image à `STILL_TIME`, redessinée au
+ * redimensionnement). Renvoie le nettoyage (boucle, écouteurs, observateur).
  */
 export function mountCanvasScene(canvas: HTMLCanvasElement, scene: CanvasScene, options: CanvasLoopOptions): () => void {
   let ctx: CanvasRenderingContext2D | null = null;
@@ -80,23 +132,19 @@ export function mountCanvasScene(canvas: HTMLCanvasElement, scene: CanvasScene, 
   }
   if (!ctx) return () => undefined;
   const context = ctx;
-
-  const clock = createFrameClock({ fps: options.fps, timeScale: options.timeScale });
-  const animated = options.fps > 0 && options.timeScale > 0 && !options.paused;
   let width = 0;
   let height = 0;
-  let frame = 0;
-  let disposed = false;
 
   const paint = (t: number) => {
     if (width === 0 || height === 0) return;
     context.clearRect(0, 0, width, height);
     scene.draw(context, width, height, t);
   };
+  const ticker = startTicker(options, paint);
 
   const resize = () => {
     const rect = canvas.getBoundingClientRect();
-    const dpr = cappedDpr(window.devicePixelRatio, options.dprCap);
+    const dpr = cappedDpr(window.devicePixelRatio, options.dprCap) * (options.resolution ?? 1);
     width = Math.round(rect.width);
     height = Math.round(rect.height);
     const bw = Math.max(1, Math.round(width * dpr));
@@ -104,37 +152,41 @@ export function mountCanvasScene(canvas: HTMLCanvasElement, scene: CanvasScene, 
     if (canvas.width !== bw) canvas.width = bw;
     if (canvas.height !== bh) canvas.height = bh;
     context.setTransform(dpr, 0, 0, dpr, 0, 0);
-    paint(clock.time());
+    paint(ticker.time());
   };
-
-  const loop = (now: number) => {
-    frame = 0;
-    if (disposed) return;
-    const t = clock.tick(now);
-    if (t !== null) paint(t);
-    frame = requestAnimationFrame(loop);
-  };
-  const start = () => {
-    if (disposed || frame !== 0 || !animated || document.hidden) return;
-    clock.resume();
-    frame = requestAnimationFrame(loop);
-  };
-  const stop = () => {
-    if (frame !== 0) cancelAnimationFrame(frame);
-    frame = 0;
-  };
-  const onVisibility = () => (document.hidden ? stop() : start());
-
   const observer = typeof ResizeObserver === 'function' ? new ResizeObserver(resize) : null;
   observer?.observe(canvas);
   resize();
-  if (animated) document.addEventListener('visibilitychange', onVisibility);
-  start();
 
   return () => {
-    disposed = true;
-    stop();
+    ticker.stop();
     observer?.disconnect();
-    document.removeEventListener('visibilitychange', onVisibility);
+  };
+}
+
+/**
+ * Pilote les animations CSS d'une scène à cadence limitée : chaque animation est mise en pause
+ * puis avancée à la main (`currentTime`) au plus `fps` fois par seconde. Sans cela, le
+ * compositeur produirait 60 images par seconde (ou plus) pour des mouvements très lents.
+ * Reprend là où la scène s'était arrêtée. Sans `getAnimations` (vieux navigateur), ne fait rien :
+ * les animations CSS tournent alors d'elles-mêmes.
+ */
+export function driveCssScene(root: HTMLElement, options: TickerOptions): () => void {
+  if (typeof root.getAnimations !== 'function' || !(options.fps > 0) || !(options.timeScale > 0) || options.paused) return () => undefined;
+  const animations = root.getAnimations({ subtree: true });
+  if (animations.length === 0) return () => undefined;
+  let startTime = 0;
+  for (const animation of animations) {
+    animation.pause();
+    startTime = Math.max(startTime, Number(animation.currentTime ?? 0) / 1000);
+  }
+  root.setAttribute('data-driven', '');
+  const ticker = startTicker({ ...options, startTime }, (t) => {
+    const ms = t * 1000;
+    for (const animation of animations) animation.currentTime = ms;
+  });
+  return () => {
+    ticker.stop();
+    root.removeAttribute('data-driven');
   };
 }

@@ -95,7 +95,7 @@ export function runAutomations(d: Data, ctx: Ctx, events: readonly CardEvent[]):
         const effects = applyAction(d, ctx, card, action);
         if (JSON.stringify(card) !== before) changed = true;
         for (const e of effects) {
-          const chained = { ...e, chain: [...event.chain, rule.id] } as CardEvent;
+          const chained = { ...e, chain: [...event.chain, rule.id] };
           produced.push(chained);
           queue.push(chained);
         }

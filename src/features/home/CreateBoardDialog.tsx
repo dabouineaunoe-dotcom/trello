@@ -1,9 +1,9 @@
 import { useState, type FormEvent } from 'react';
-import { BackgroundPicker } from './BackgroundPicker';
 import { BoardPreview } from './BoardPreview';
 import styles from './CreateBoardDialog.module.css';
 import { TemplatePicker } from './TemplatePicker';
 import { navigate } from '@/app/router';
+import { BackgroundPicker } from '@/features/backgrounds';
 import { VISIBILITY, VISIBILITY_ORDER } from '@/features/board/header/visibility';
 import { DEFAULT_BACKGROUND } from '@/lib/backgrounds';
 import { getTemplate } from '@/lib/templates';

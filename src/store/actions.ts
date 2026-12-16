@@ -21,6 +21,7 @@ import * as prefs from './logic/prefs';
 import type { Ctx, Data } from './state';
 import { selectBoard } from './selectors';
 import { commit, useStore } from './store';
+import { actionsV2 } from './v2/actionsV2';
 import { serializeBundle } from '@/lib/bundle';
 import { EMPTY_FILTER } from '@/lib/factories';
 import { buildExampleBoard } from '@/lib/templates';
@@ -212,6 +213,9 @@ export const actions = {
   setFilter,
   clearFilter,
   toggleFilterValue,
+
+  // ------------------------------------------------------------------------------- v2
+  ...actionsV2,
 } as const;
 
 export type Actions = typeof actions;
@@ -224,3 +228,4 @@ export type { CheckItemPatch } from './logic/checklists';
 export type { AttachResult, FileInput } from './logic/attachments';
 export { ATTACHMENT_MIME_TYPES } from './logic/attachments';
 export type { ListSort } from './logic/lists';
+export type * from './v2/actionsV2';

@@ -32,9 +32,16 @@ export class FakeStorage implements StorageAdapter {
     return Promise.resolve([]);
   }
 
-  subscribe<C extends CollectionName>(collection: C, onData: (snapshot: CollectionSnapshot<C>) => void): Unsubscribe {
+  private readonly errorListeners = new Map<string, (e: StorageError) => void>();
+
+  subscribe<C extends CollectionName>(
+    collection: C,
+    onData: (snapshot: CollectionSnapshot<C>) => void,
+    onError?: (error: StorageError) => void,
+  ): Unsubscribe {
     this.subscribeCount += 1;
     this.listeners.set(collection, onData as unknown as (snap: CollectionSnapshot<CollectionName>) => void);
+    if (onError) this.errorListeners.set(collection, onError);
     return () => this.listeners.delete(collection);
   }
 
@@ -70,6 +77,11 @@ export class FakeStorage implements StorageAdapter {
   // ------------------------------------------------------------------- pilotage des tests
   emit<C extends CollectionName>(collection: C, entities: CollectionMap[C][], fromCache = false): void {
     this.listeners.get(collection)?.({ entities, fromCache });
+  }
+
+  /** Erreur terminale de l'abonnement d'une collection. */
+  failCollection(collection: CollectionName, error = new StorageError('denied', 'x')): void {
+    this.errorListeners.get(collection)?.(error);
   }
 
   emitPrefs(prefs: UserPrefs | null, fromCache = false): void {

@@ -1,3 +1,4 @@
+import { DEFAULT_PREFS } from '@/lib/factories';
 import { actions } from '@/store/actions';
 import { resetStoreForTests, useStore } from '@/store/store';
 import type { ID, Member } from '@/types';
@@ -10,9 +11,13 @@ export function member(id: string, name = id): Member {
   return { id, name, color: '#6d5cf0', isMe: true };
 }
 
-/** Store vide, utilisateur courant `id`. */
-export function resetAs(id: string = ME): void {
-  resetStoreForTests({ me: member(id) });
+/**
+ * Store vide, utilisateur courant `id`. Le suivi automatique v2 (`prefs.autoWatch`) est
+ * DÉSACTIVÉ par défaut dans les tests (comportement v1 attendu par les tests existants) :
+ * `resetAs(id, { autoWatch: true })` pour l'activer.
+ */
+export function resetAs(id: string = ME, options: { autoWatch?: boolean } = {}): void {
+  resetStoreForTests({ me: member(id), prefs: { ...DEFAULT_PREFS, autoWatch: options.autoWatch ?? false } });
 }
 
 /** Change d'utilisateur sans toucher aux données. */

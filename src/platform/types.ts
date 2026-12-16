@@ -95,6 +95,11 @@ export interface IdentityAdapter {
   profiles(ids: readonly MemberId[]): Promise<Record<MemberId, Member>>;
   /** Personnes proposées pour un sélecteur de membres ; `''` = jeu par défaut. */
   search(query: string): Promise<Member[]>;
+  /**
+   * v2 : adresse e-mail de l'utilisateur courant (alertes e-mail, SPEC §9), `null` si inconnue.
+   * En artifact, exige le scope `email` dans la déclaration `user`. Facultatif.
+   */
+  email?(): Promise<string | null>;
   /** Peut-il modifier les données partagées ? `null` = inconnu (laisser faire, un refus tranchera). */
   canWrite(): Promise<boolean | null>;
   /** Notifie quand des profils ont pu changer (édition d'un membre local, connexion). */

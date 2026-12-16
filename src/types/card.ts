@@ -151,7 +151,6 @@ export const ACTIVITY_TYPES = [
   'card.comment',
   'card.template',
   // v2
-  'card.watch',
   'card.github.link',
   'card.github.unlink',
   'automation.run',

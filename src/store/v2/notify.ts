@@ -74,9 +74,13 @@ function recipientsOf(d: Data, card: Card, event: CardEvent): Map<MemberId, Pend
       }
       break;
     }
-    case 'card.moved':
-      audience('moved', { fromList: d.lists[event.fromListId]?.title ?? '', toList: d.lists[event.toListId]?.title ?? '' });
+    case 'card.moved': {
+      // Les suiveurs de la liste quittée sont prévenus aussi.
+      const data = { fromList: d.lists[event.fromListId]?.title ?? '', toList: d.lists[event.toListId]?.title ?? '' };
+      for (const id of d.lists[event.fromListId]?.watchers ?? []) out.set(id, { type: 'moved', data });
+      audience('moved', data);
       break;
+    }
     case 'card.completed':
       audience('completed');
       break;

@@ -3,6 +3,9 @@ import { isSafeKey } from '@/lib/ids';
 import { normalizeEntity, normalizePrefs } from '@/lib/normalize';
 import type { CollectionMap, CollectionName, UserPrefs } from '@/types';
 
+/** Collections lues seulement pour l'utilisateur courant (v2). */
+const PERSONAL_COLLECTIONS: readonly CollectionName[] = ['notifications', 'subscriptions'];
+
 /** Plafond d'un document `db` (256 Kio), avec une marge pour l'enveloppe. */
 export const MAX_DOCUMENT_BYTES = 250 * 1024;
 
@@ -50,7 +53,8 @@ function toPlainJson(value: object): Record<string, unknown> {
 
 /**
  * Persistance partagée sur la capacité `db` de l'artifact.
- * Collections plates `boards|lists|cards|activity|files/{id}` ; préférences privées dans
+ * Collections plates `boards|lists|cards|activity|files/{id}` et, en v2,
+ * `notifications|automations|github|subscriptions/{id}` ; préférences privées dans
  * `data/users/<userId>/prefs` (chemin de DOCUMENT : `data/users/<id>` seul est une collection).
  */
 export class ArtifactStorageAdapter implements StorageAdapter {
@@ -85,9 +89,22 @@ export class ArtifactStorageAdapter implements StorageAdapter {
     return out;
   }
 
+  /**
+   * v2 : les notifications et l'abonnement e-mail sont personnels — abonnement filtré au
+   * destinataire courant (`where('userId', '==', id)`, opérateur de la capacité `db`). Sans
+   * identité : `null` (collection vide). Le filtrage est refait côté client par les sélecteurs.
+   */
+  private query(collection: CollectionName): ClaudeQuery | null {
+    if (!PERSONAL_COLLECTIONS.includes(collection)) return this.db.collection(collection);
+    if (!this.userId || !isSafeKey(this.userId)) return null;
+    return this.db.collection(collection).where('userId', '==', this.userId);
+  }
+
   async load<C extends CollectionName>(collection: C): Promise<CollectionMap[C][]> {
     try {
-      const snap = await this.db.collection(collection).get();
+      const query = this.query(collection);
+      if (!query) return [];
+      const snap = await query.get();
       return this.convert(collection, snap.docs);
     } catch (e) {
       throw toStorageError(e);
@@ -100,7 +117,12 @@ export class ArtifactStorageAdapter implements StorageAdapter {
     onError: (error: StorageError) => void,
   ): Unsubscribe {
     try {
-      return this.db.collection(collection).onSnapshot(
+      const query = this.query(collection);
+      if (!query) {
+        queueMicrotask(() => onData({ entities: [], fromCache: false }));
+        return () => undefined;
+      }
+      return query.onSnapshot(
         (snap) => onData({ entities: this.convert(collection, snap.docs), fromCache: snap.metadata.fromCache }),
         (e) => onError(toStorageError(e)),
       );

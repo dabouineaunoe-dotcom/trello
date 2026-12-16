@@ -4,11 +4,6 @@ import { useSceneMotion } from './motion';
 import { backgroundCss, backgroundFilter, clampBlur } from '@/lib/backgrounds';
 import type { BoardBackground } from '@/types';
 
-/** Un fond a besoin d'un calque dédié s'il est animé ou si c'est une photo floutée. */
-export function needsBackdrop(bg: BoardBackground | undefined): boolean {
-  return bg?.kind === 'animated' || backgroundFilter(bg) !== undefined;
-}
-
 export interface BoardBackdropProps {
   background: BoardBackground;
   /** Le tableau n'est pas affiché (recouvert) : l'animation se met en pause. */
