@@ -230,3 +230,98 @@ Responsive :
    vue Table → vue Calendrier → archiver/restaurer → recharger : tout est conservé.
 3. Aucune erreur console ; aucun défilement horizontal parasite à 390 px.
 4. Le build `dist/` fonctionne ouvert depuis un sous-chemin quelconque (chemins relatifs).
+
+---
+
+# Version 2 — fonctionnalités avancées
+
+Règle absolue de compatibilité : la base de l'artifact publiée contient déjà des données réelles
+(tableaux importés de Trello). Tout nouveau champ est **facultatif** et la normalisation remplit
+une valeur par défaut ; aucun document existant ne doit devenir invalide ; pas de migration
+destructive. Nouvelles collections autorisées : `notifications/{id}`, `automations/{id}`,
+`github/{id}`, `subscriptions/{userId}` (voir plus bas).
+
+## 8. Vues avancées (équivalent des vues Premium)
+
+Sélecteur de vue du tableau : Tableau · Table · Calendrier · **Chronologie** · **Tableau de bord**.
+Nouvelle page **Espace de travail** (`#workspace`, entrée dans la barre latérale) avec onglets
+**Table** et **Calendrier** couvrant **tous les tableaux visibles** :
+- Calendrier multi-tableaux : mois / semaine / jour, chaque carte colorée selon son tableau
+  (légende cliquable pour afficher/masquer un tableau), filtres membres / étiquettes / « mes
+  cartes » / terminées, glisser = changer l'échéance, superposition facultative de l'agenda
+  Google, panneau « sans date » à glisser sur un jour.
+- Table multi-tableaux : colonnes tableau, liste, carte, membres, étiquettes, échéance,
+  statut ; tri, regroupement (par tableau, liste, membre, échéance), filtres, édition en ligne.
+- Chronologie (Gantt) d'un tableau : barres début→échéance, regroupement par liste / membre /
+  étiquette, zoom jour / semaine / mois, glisser pour déplacer, poignées pour redimensionner,
+  ligne « aujourd'hui », cartes sans dates dans une colonne à part.
+- Tableau de bord d'un tableau : tuiles graphiques (cartes par liste, par membre, par
+  étiquette, par statut d'échéance, terminées dans le temps) en SVG maison, accessibles,
+  conformes au skill dataviz si disponible.
+- Vue Carte géographique : **non réalisable** (les tuiles de carte sont des ressources
+  externes interdites dans l'artifact) — ne pas la proposer.
+
+## 9. Assignation, suivi, notifications
+
+- Assignation : membres de carte (existant) + « M'assigner » en un clic, filtre « mes cartes »
+  partout, page **Mes cartes** (`#my-cards`) groupée par échéance (en retard, aujourd'hui,
+  cette semaine, plus tard, sans date).
+- Suivi : œil sur carte / liste / tableau (watchers). On suit automatiquement les cartes
+  qu'on crée, auxquelles on est assigné ou qu'on commente (préférence désactivable).
+- Mentions `@nom` dans commentaires et descriptions (autocomplétion via les membres).
+- **Notifications** : collection `notifications/{id}` = { id, userId (destinataire), boardId,
+  cardId?, type ('assigned'|'mention'|'comment'|'moved'|'due_soon'|'overdue'|'completed'|
+  'checklist'|'github'), actorId, data, createdAt, read:boolean, emailedAt? }. Créées par le
+  store lors des actions qui concernent une carte suivie ou assignée à quelqu'un **d'autre que
+  l'acteur**. Cloche dans la barre haute avec compteur non lu, panneau (tout / non lues,
+  marquer lu, aller à la carte), regroupement par carte.
+  Règles db : chacun lit et met à jour ses propres notifications ; tout contributeur peut en créer.
+- **Alertes par e-mail** : préférences dans le profil (activer, immédiat-horaire / résumé
+  quotidien, types). Un membre qui active les e-mails consent à enregistrer son adresse dans
+  `subscriptions/{userId}` = { userId, email, mode:'hourly'|'daily', types[], enabled }.
+  L'envoi est fait **hors de la page** par une tâche planifiée Claude (une fois par heure) qui
+  lit les notifications non envoyées, envoie un e-mail récapitulatif par abonné via Gmail et
+  marque `emailedAt`. La page affiche honnêtement : « envoyé par la tâche planifiée, au plus
+  une fois par heure ». Rappels d'échéance (`due_soon` 24 h avant, `overdue`) générés aussi
+  par la tâche.
+
+## 10. Automatisations (équivalent Butler, simplifié)
+
+Collection `automations/{id}` = { id, boardId, enabled, name, trigger, conditions[], actions[] }.
+Déclencheurs : carte créée dans une liste, carte déplacée vers une liste, carte marquée terminée,
+checklist complétée, étiquette ajoutée, membre ajouté, PR GitHub ouverte / fusionnée / fermée.
+Actions : déplacer vers une liste, marquer terminée / non terminée, ajouter / retirer une
+étiquette, assigner / retirer un membre, définir l'échéance (+N jours), ajouter une checklist,
+archiver, commenter. Moteur pur et testé dans le store (pas de boucle infinie : profondeur
+max 3, une règle ne se redéclenche pas sur son propre effet). Éditeur de règles en phrases
+(« Quand une carte est déplacée vers [Terminé], alors [marquer terminée] et [archiver] »)
+dans le menu du tableau. Droit : `board.admin`.
+
+## 11. Intégration GitHub
+
+Pas de connecteur GitHub accessible à la page : la synchronisation passe par la **tâche
+planifiée** (même tâche horaire que les e-mails), qui a accès à GitHub.
+- Numéro de carte court par tableau (`#12`, champ `Card.number`, attribué à la création ;
+  rétro-attribué aux cartes existantes à la normalisation sans écrire tant qu'on n'édite pas) et
+  préfixe de tableau (`Board.key`, ex. `K4L`) → référence `K4L-12`.
+- Réglages du tableau « GitHub » (admin) : dépôts liés (`owner/repo`), règles :
+  PR ouverte → liste X, PR fusionnée → liste Y (+ terminée), PR fermée sans fusion → liste Z.
+  Document `github/{boardId}` = { boardId, repos[], rules, lastSyncAt, lastError? }.
+- Sur la carte : section GitHub — lier une PR / issue / branche / commit en collant son URL,
+  ou automatiquement quand la PR / la branche / le commit mentionne `K4L-12` ou le lien de la
+  carte. Affichage : état (ouverte, brouillon, fusionnée, fermée), auteur, revues, checks CI,
+  date. Données écrites par la tâche dans `Card.github` = { links:[{ kind, url, title, state,
+  number, repo, checks?, updatedAt }] } (champ facultatif).
+- Bouton « Synchroniser maintenant » : déclenche la tâche planifiée si la page a accès au
+  connecteur Claude Code Remote (`fire_trigger`), sinon masqué ; afficher `lastSyncAt`.
+- Le prompt de la tâche planifiée est versionné dans `ops/scheduled-task.md`.
+
+## 12. Fonds de tableau animés
+
+Nouveaux fonds `background.kind = 'animated'` (valeur = identifiant) : au moins 8 animations
+originales et sobres (aurore, vagues, dégradé fluide, particules lumineuses, constellation,
+bokeh, maille, nuit étoilée…), en CSS et/ou `<canvas>` léger (≤ 2 % CPU au repos visé :
+30 fps max, pause quand l'onglet est caché, `prefers-reduced-motion` → image fixe),
+lisibilité du texte garantie (voile), aperçu animé dans le sélecteur de fond.
+Préférence utilisateur « Animations des fonds : activées / réduites / désactivées ».
+Fonds photo : image importée par l'utilisateur (≤ 300 Ko, data URL) avec flou optionnel.
