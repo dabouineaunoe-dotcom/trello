@@ -80,24 +80,36 @@ export interface Ticker {
  */
 export function startTicker(options: TickerOptions, onFrame: (t: number) => void): Ticker {
   const clock = createFrameClock(options);
+  const fps = Math.min(MAX_FPS, options.fps);
   const animated = options.fps > 0 && options.timeScale > 0 && !options.paused;
+  // Entre deux images, on dort (setTimeout) au lieu de demander 60 `requestAnimationFrame` par
+  // seconde pour n'en dessiner que 12 à 30 : chaque rAF réveille tout le pipeline de rendu.
+  const sleep = fps > 0 ? Math.max(0, 1000 / fps - 12) : 0;
   let frame = 0;
+  let timer: ReturnType<typeof setTimeout> | undefined;
   let stopped = false;
   const loop = (now: number) => {
     frame = 0;
     if (stopped) return;
     const t = clock.tick(now);
     if (t !== null) onFrame(t);
-    frame = requestAnimationFrame(loop);
+    if (t !== null && sleep > 0) timer = setTimeout(request, sleep);
+    else request();
   };
+  function request(): void {
+    timer = undefined;
+    if (!stopped && frame === 0) frame = requestAnimationFrame(loop);
+  }
   const start = () => {
-    if (stopped || frame !== 0 || !animated || document.hidden) return;
+    if (stopped || frame !== 0 || timer !== undefined || !animated || document.hidden) return;
     clock.resume();
-    frame = requestAnimationFrame(loop);
+    request();
   };
   const halt = () => {
     if (frame !== 0) cancelAnimationFrame(frame);
+    if (timer !== undefined) clearTimeout(timer);
     frame = 0;
+    timer = undefined;
   };
   const onVisibility = () => (document.hidden ? halt() : start());
   if (animated) document.addEventListener('visibilitychange', onVisibility);

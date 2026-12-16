@@ -277,3 +277,130 @@ chargement. Une entité n'est écrite que si une action la modifie.
 - Limite connue : une version **ancienne** de la page (avant v2) qui lit un fond `animated`
   l'affiche avec le fond par défaut ; elle ne le réécrit que si quelqu'un modifie ce tableau
   avec elle.
+
+### 11.2 Modèle v2 (`src/types/v2.ts` + champs facultatifs)
+
+| Ajout | Type | Défaut à la lecture | Écrit quand |
+|---|---|---|---|
+| `Board.key?` | `[A-Z][A-Z0-9]{1,5}` | dérivé du titre, unique (`lib/numbering`), **en mémoire** | création du tableau, ou 1re modification du tableau |
+| `Board.watchers?`, `List.watchers?` | `MemberId[]` | absent = personne (`?? []`) | `toggleBoardWatch` / `toggleListWatch` |
+| `Card.number?` | entier ≥ 1, unique par tableau | dérivé : ordre (création, id), sans collision avec les numéros enregistrés, **en mémoire** | création / copie / arrivée d'un autre tableau, ou 1re modification de la carte |
+| `Card.github?` | `{ links: GitHubLink[] }` | absent | `linkGithubUrl` / tâche planifiée |
+| `Comment.mentions?` | `MemberId[]` | absent | `addComment(…, { mentionIds })` |
+| `BoardBackground` `animated`, `blur?` | voir § 11.1 | — | `updateBoard` |
+| `UserPrefs.backgroundMotion` | `'on'\|'reduced'\|'off'` | `'on'` | `setBackgroundMotion` |
+| `UserPrefs.autoWatch` | `boolean` | `true` | `setAutoWatch` |
+| `UserPrefs.notifications.inApp` | `NotificationType[]` | tous | `setInAppNotificationTypes` |
+| `UserPrefs.emailOptIn` | `boolean` | `false` | `setEmailOptIn` / `subscribeEmail` / `unsubscribeEmail` |
+
+Nouvelles collections (`CollectionMap`, `OPTIONAL_COLLECTIONS`) : `notifications/{id}`
+(`AppNotification`), `automations/{id}` (`Automation`), `github/{boardId}` (`GitHubBoardConfig`),
+`subscriptions/{userId}` (`EmailSubscription`). Elles sont **facultatives** pour la synchro : une
+erreur d'abonnement ne bloque ni « prêt » ni « confirmé » et n'est pas fatale ; un refus
+d'écriture ne fait pas passer la page en lecture seule. `notifications` et `subscriptions` sont
+lues avec `where('userId', '==', moi)` (artifact) et refiltrées côté client.
+
+Valeurs dérivées : `deriveBoardKeys` / `deriveCardNumbers` s'appliquent à chaque instantané
+(`withDerivedFields`) ; la comparaison local/distant ignore ces champs dérivés (pas de
+recréation d'objets) ; ils ne sont **jamais** écrits d'eux-mêmes. Limite : tant qu'un numéro n'est
+pas enregistré, l'arrivée de cartes anciennes plus vieilles (import en cours) peut décaler les
+numéros dérivés des cartes non encore modifiées.
+
+### 11.3 Effets d'une action (`store/v2/effects.ts`)
+
+`commit` applique, dans la même mise à jour (une écriture, **une seule annulation**) : numéros et
+préfixes des nouvelles entités → événements (diff avant/après : créée, déplacée, terminée,
+checklist complétée, étiquette / membre ajoutés, commentaire, description, état de PR) →
+automatisations → suivi automatique de l'acteur → notifications. Au-delà de 25 cartes touchées
+(import, copie de tableau, « déplacer toutes les cartes »), ni automatisation ni notification.
+
+### 11.4 Notifications (SPEC §9)
+
+- Destinataires : suiveurs de la carte, de sa liste (et de la liste quittée pour un déplacement),
+  du tableau, membres assignés, personnes mentionnées ; jamais l'acteur ni quelqu'un qui ne voit
+  pas le tableau. Une notification par (destinataire, carte) et par action ; priorité
+  assigned > mention > comment > completed > checklist > moved > github.
+- `data` (texte) : `card`, `board`, `list`, + `excerpt` | `fromList`/`toList` | `checklist` |
+  `state`/`url`/`title` | `via` (nom de la règle). Auteurs spéciaux : `AUTOMATION_ACTOR`,
+  `SCHEDULER_ACTOR` (afficher « Automatisation » / « Flowboard »).
+- Mentions : `lib/mentions` — `parseMentions(text, candidates)`, `mentionQueryAt(text, caret)`,
+  `filterMentionCandidates(candidates, query)`, `insertMention(text, query, caret, name)` ;
+  candidats : `useMentionCandidates(boardId)`. Passer aussi les ids choisis :
+  `actions.addComment(cardId, text, { mentionIds })`. Les noms connus du store viennent de
+  `useMembers` / `searchPeople` (`rememberPeople`).
+- Le filtre par type (`prefs.notifications.inApp`) est appliqué à l'affichage : l'acteur ne
+  connaît pas les préférences des autres.
+- Élagage : à chaque marquage, ses notifications lues > 100 ou de plus de 30 jours sont supprimées.
+
+### 11.5 API v2 (`import { actions, … } from '@/store'`)
+
+Actions :
+- Suivi / assignation : `assignMe(cardId, on = true)`, `toggleWatch` (existant),
+  `toggleListWatch(listId, on?)`, `toggleBoardWatch(boardId, on?)` (droit `comment`),
+  `setAutoWatch(bool)`, `setInAppNotificationTypes(types)`, `setEmailOptIn(bool)`.
+- Notifications : `markNotificationRead(id, read = true)`, `markAllNotificationsRead({ cardId?, boardId? })`
+  → nombre, `deleteNotification(id)` ↶ (les siennes uniquement).
+- E-mail : `subscribeEmail({ mode: 'hourly'|'daily', types?, email? })` →
+  `Promise<{ ok: true } | { ok: false, reason: 'no_identity'|'no_email'|'invalid_email'|'unavailable' }>`
+  (adresse prise de `identity.email()` = `user.me().email`, scope `email`) ;
+  `updateEmailSubscription({ mode?, types? })`, `unsubscribeEmail()` (supprime le document).
+  Texte à afficher : « Envoyé par la tâche planifiée, au plus une fois par heure ».
+- Automatisations (`board.admin`) : `createAutomation(boardId, { name, trigger, conditions?, actions, enabled? })`
+  → id | null, `updateAutomation(id, patch)` → bool, `setAutomationEnabled(id, bool)`,
+  `deleteAutomation(id)` ↶. Moteur pur : `lib/automation` (`triggerMatches`, `conditionHolds`,
+  `matchingRules`, `ruleReferences`, `MAX_AUTOMATION_DEPTH = 3`) ; une règle ne se déclenche
+  jamais sur l'effet de sa propre chaîne ; actions appliquées sans droits de l'acteur, ignorées
+  sur un tableau fermé ; commentaires signés `AUTOMATION_ACTOR` ; journal `automation.run`.
+- GitHub : `linkGithubUrl(cardId, url)` → `{ ok: true, url } | { ok: false, reason: 'invalid'|'duplicate'|'forbidden' }`
+  (https://github.com : PR, issue, branche `/tree/…`, commit), `unlinkGithub(cardId, url)` ↶,
+  `setGithubConfig(boardId, { repos?, rules? })` (admin ; `null` retire une règle),
+  `setBoardKey(boardId, 'K4L')` → bool (admin, unique). Outils : `lib/github`
+  (`parseGithubUrl`, `parseGithubRepo`, `githubLinkLabel`), `lib/numbering` (`formatCardRef`,
+  `parseCardRef`, `parseCardRefs`, `boardKeyFromTitle`).
+- Fonds : `setBackgroundMotion` (§ 11.1).
+
+Hooks : `useNotifications`, `useUnreadCount`, `useCardNotifications(cardId)`,
+`useNotificationGroups(unreadOnly?)` (par carte), `useEmailSubscription`, `useWatchingList`,
+`useWatchingBoard`, `useWatchSource(cardId)` (`'card'|'list'|'board'|null`),
+`useBoardAutomations(boardId)`, `useGithubConfig(boardId)`, `useCardRef(cardId)` (`'K4L-12'`),
+`useMentionCandidates(boardId)`, `useBackgroundMotion`, `useWorkspaceRows`,
+`useWorkspace(filter, groupBy)` → `{ rows, groups }`, `useMyCardGroups({ includeComplete? })`,
+`useTimeline(boardId, 'list'|'member'|'label')`, `useDashboard(boardId, weeks = 8)`.
+Sélecteurs purs de mêmes noms (`selectNotifications`, `selectUnreadCount`,
+`selectNotificationGroups`, `selectCardNotifications`, `selectCardRef`, `selectCardByRef`,
+`selectWorkspaceRows`, `selectMyCardRows`, `selectWatchSource`…), `boardKey(board)`, `cardNumber(card)`.
+
+Données pures (`lib/workspace`, `lib/insights`) : `WorkspaceFilter` (`EMPTY_WORKSPACE_FILTER` :
+tableaux, membres, étiquettes, mes cartes, terminées, échéance, mot-clé), `filterRows`,
+`groupRows(rows, 'none'|'board'|'list'|'member'|'label'|'due')`, `dueBucket`, `groupMyCards` ;
+`buildTimeline` (barres début→échéance, jalons, `undated`, `range`), `shiftDates(card, deltaMs, 'both'|'start'|'end')`
+→ patch pour `setCardDates` ; `buildDashboard` (par liste, membre, étiquette, statut d'échéance,
+terminées par semaine — date de fin = activité `card.complete`, sinon `updatedAt`).
+
+### 11.6 Déclaration de capacités à publier
+
+La page doit être redéclarée (déclarer **avant** de publier le code qui lit l'e-mail) :
+
+```js
+capabilities: {
+  db: { rules: [
+    // Notifications : la syntaxe ne permet pas « chacun lit les siennes » ET « tout contributeur
+    // crée pour autrui » (write ≥ read, {self} = segment de chemin). On garde donc la lecture et
+    // l'écriture des contributeurs ; la confidentialité est assurée par l'abonnement filtré
+    // (where userId == moi) et le contrôle applicatif (comme pour les tableaux privés).
+    { path: "notifications", read: "interact", write: "interact" },
+    // Abonnements e-mail : chacun écrit (et lit) le sien, seul le propriétaire (tâche planifiée) lit tout.
+    { path: "subscriptions", read: "owner", write: "owner" },
+    { path: "subscriptions/{self}", read: "interact", write: "interact" },
+    // Automatisations et GitHub : lecture pour tous, écriture contributeurs ; admin applicatif via `can`.
+    { path: "automations", read: "view", write: "interact" },
+    { path: "github", read: "view", write: "interact" },
+  ] },
+  user: { scopes: ["profile", "email"] },
+  // + mcp (agenda) et ui, inchangés
+}
+```
+
+Les chemins existants (`boards`, `lists`, `cards`, `activity`, `files`, `data/users/{self}`)
+gardent les règles par défaut. La tâche planifiée (ops/scheduled-task.md) agit avec les droits
+du propriétaire.
