@@ -115,7 +115,7 @@ export function startTicker(options: TickerOptions, onFrame: (t: number) => void
   if (animated) document.addEventListener('visibilitychange', onVisibility);
   start();
   return {
-    time: clock.time,
+    time: () => clock.time(),
     stop() {
       stopped = true;
       halt();

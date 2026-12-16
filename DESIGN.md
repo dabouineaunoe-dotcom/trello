@@ -49,11 +49,11 @@ un jeton, demandez-le plutôt que d'improviser.
 | Verre plein | `--glass-solid` · `--glass-solid-hover` · `--on-glass-solid` · `--shadow-glass-solid` | Élément « plein » posé sur le verre (onglet actif, bouton enfoncé, « Créer ») : fond blanc, encre `--on-glass-solid`. |
 | Ombres | `--shadow-xs` · `-card` · `-card-hover` · `-list` · `-pop` · `-modal` · `-drag` · `-accent` · `-glass-solid` | |
 | Étiquettes | `--label-<teinte>-<nuance>` et `…-fg` | 10 teintes (`green yellow orange red purple blue sky lime pink black`) × `light base dark`. Mêmes valeurs que `lib/colors.ts`. |
-| Fonds | `--board-color-<clé>` · `--board-gradient-<clé>` | Mêmes valeurs que `lib/backgrounds.ts` (on ne persiste que la clé). |
+| Fonds | `--board-color-<clé>` · `--board-gradient-<clé>` · `--board-veil` · `--backdrop-veil` · `--backdrop-veil-top` | Mêmes valeurs que `lib/backgrounds.ts` (on ne persiste que la clé). Voiles : voir « Fonds animés ». |
 | Dimensions | `--control-sm/md/lg` 28/32/40 (36/40/44 sur mobile) · `--touch-min` 40 · `--topbar-h` · `--tabbar-h` · `--sidebar-w` 264 · `--list-w` 272 · `--modal-card-w` 768 · `--popover-w` 304 | |
 | Zones de sécurité | `--safe-top` · `--safe-right` · `--safe-bottom` · `--safe-left` | `env(safe-area-inset-*)`, 0 hors des écrans à encoche ou barre d'accueil : marges des éléments collés aux bords. |
 | Mouvement | `--dur-instant` 80 · `-fast` 120 · `-base` 180 · `-slow` 280 ms · `--ease-out` · `--ease-in-out` · `--ease-spring` | Tombent à 0 ms avec `prefers-reduced-motion`. |
-| Empilement | `--z-raised` 1 · `--z-raised-2` 2 · `--z-raised-3` 3 · `--z-raised-4` 4 · `--z-sticky` 10 · `--z-topbar` 100 · `--z-drawer` 200 · `--z-overlay` 300 · `--z-drag` 400 · `--z-toast` 500 · `--z-tooltip` 600 | `--z-raised*` : empilement local à un composant (en-têtes collants d'une grille, poignées), jamais au-delà de 4. Modales et popovers partagent `--z-overlay` : le dernier ouvert est au-dessus. N'inventez pas de z-index. |
+| Empilement | `--z-below` −1 (calque de fond d'un conteneur isolé) · `--z-raised` 1 · `--z-raised-2` 2 · `--z-raised-3` 3 · `--z-raised-4` 4 · `--z-sticky` 10 · `--z-topbar` 100 · `--z-drawer` 200 · `--z-overlay` 300 · `--z-drag` 400 · `--z-toast` 500 · `--z-tooltip` 600 | `--z-raised*` : empilement local à un composant (en-têtes collants d'une grille, poignées), jamais au-delà de 4. Modales et popovers partagent `--z-overlay` : le dernier ouvert est au-dessus. N'inventez pas de z-index. |
 
 ### Thèmes
 
@@ -295,6 +295,72 @@ Structure de référence : `features/card/CardModal.tsx` + `CardModal.module.css
 - Colonne d'actions : petit intitulé 12 / 600 muted, puis `Button variant="subtle" alignStart
   fullWidth` avec icône, `gap 8` ; chaque bouton ouvre son sélecteur en `Popover`.
 - Zones de texte vides (description) : bloc `--surface-muted`, rayon 8, texte muted, cliquable.
+
+## Fonds animés
+
+SPEC §12 · code : `src/features/backgrounds` (`import { … } from '@/features/backgrounds'`).
+
+**Catalogue** (`ANIMATED_BACKGROUNDS`, `registry.ts`) : `Board.background = { kind: 'animated', value: <id> }`.
+Les identifiants sont persistés : on en ajoute, on n'en renomme jamais.
+
+| id | Nom | Technique | Cadence |
+|---|---|---|---|
+| `borealis` | Aurore boréale | CSS (voiles masqués) | 15 i/s |
+| `waves` | Vagues | CSS (SVG en data URI) | 24 i/s |
+| `flow` | Dégradé fluide | CSS | 24 i/s |
+| `mesh` | Maille | CSS (taches radiales) | 20 i/s |
+| `bokeh` | Bokeh | CSS (14 disques) | 15 i/s |
+| `starry` | Nuit étoilée | CSS (étoiles en `box-shadow`) | 24 i/s |
+| `particles` | Particules lumineuses | canevas 2D | 20 i/s, résolution × 0,6 |
+| `constellation` | Constellation | canevas 2D | 12 i/s, résolution × 0,75 |
+| `fireflies` | Lucioles | canevas 2D | 15 i/s, résolution × 0,5 |
+| `snow` | Neige | canevas 2D | 20 i/s, résolution × 0,6 |
+
+**Règles d'une scène** (à respecter pour en ajouter une) :
+
+- Fond **profond** dans les deux thèmes : le texte posé dessus est toujours `--on-glass`. Les
+  couleurs sont propres à la scène (comme les dégradés de `lib/backgrounds`, ce ne sont pas des
+  jetons) ; le thème sombre renforce seulement le voile.
+- CSS d'abord (`scenes.module.css`) : on n'anime que `transform`, `translate` et `opacity`, jamais
+  de `filter: blur()` (la douceur vient de dégradés radiaux et de masques), unités de conteneur
+  (`cqw`, `cqh`, `cqmin`) pour que la même scène serve au tableau et aux vignettes. Les images
+  clés n'ont pas de `from` : la pose de départ **est** l'image fixe.
+- Canevas 2D seulement pour ce que le CSS ne sait pas faire (`canvas/scenes.ts`) : dessin **pur**
+  en fonction du temps, nombre d'éléments borné (`densityCount`), halos pré-rendus, résolution
+  réduite pour ce qui est flou. Pas de WebGL, aucune ressource externe.
+- Cadence ≤ 30 images par seconde pour tout (`canvas/engine.ts`) : `startTicker` dort entre deux
+  images, s'arrête quand `document.hidden` ou que le tableau est recouvert (`paused`), et nettoie
+  tout au démontage ; `driveCssScene` avance les animations CSS à la même cadence.
+  `devicePixelRatio` plafonné à 1,5.
+- Chaque scène déclare une image fixe en CSS pur (`still`), utilisée sous le calque avant son
+  montage et dans les vignettes de navigation (`stillBackgroundCss(bg)`).
+
+**Mouvement** : préférence privée « Animations des fonds » (`prefs.backgroundMotion`), réglable
+dans le menu Compte et dans l'onglet « Animés » du sélecteur (`<BackgroundMotionSetting />`).
+
+| Préférence | Système sans `prefers-reduced-motion` | Avec `prefers-reduced-motion` |
+|---|---|---|
+| Activées | pleine vitesse | image fixe |
+| Réduites | temps × 0,2, 12 images par seconde au plus | image fixe |
+| Désactivées | image fixe | image fixe |
+
+`useSceneMotion()` donne le mouvement effectif (`full` · `slow` · `still`).
+
+**Montage** : l'AppShell monte `<BoardBackdrop background paused />` derrière toute la charpente
+(`z-index: var(--z-below)` dans le shell isolé) pour un fond animé ou une photo floutée
+(`needsBackdrop(bg)`). Les dégradés, couleurs et photos nettes restent peints par le shell comme
+avant. Vos pages n'ont rien à faire : elles restent transparentes.
+
+**Lisibilité** : le calque porte un voile (`--backdrop-veil`, plus dense en haut sous l'en-tête :
+`--backdrop-veil-top` ; les deux renforcés en thème sombre). Toute nouvelle scène doit garder un
+contraste ≥ 4,5:1 avec le blanc sur l'ensemble de sa surface, voile compris, à tout instant.
+
+**Sélecteur** : `<BackgroundPicker value onChange compact? />`, onglets Dégradés · Couleurs ·
+Animés · Photo (← → entre onglets, Tab vers les vignettes, Entrée pour choisir). Les vignettes
+animées montrent l'image fixe et ne s'animent qu'au survol ou au focus, une seule à la fois.
+Photo : JPEG, PNG ou WebP, 300 Ko au plus (180 Ko dans l'artifact, où le document du tableau est
+plafonné) ; une image plus lourde est réduite et recompressée automatiquement ; curseur de flou
+0–40 px.
 
 ## 8. CSS Modules : conventions
 

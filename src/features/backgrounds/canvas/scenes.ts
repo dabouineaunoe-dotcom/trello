@@ -94,8 +94,9 @@ function constellation(seed: number): CanvasScene {
     draw(ctx, w, h, t) {
       glow ??= glowSprite('170, 205, 255', 0.1);
       const s = sizeScale(w, h);
-      const n = densityCount(w, h, 17000, 10, items.length);
-      const reach = 150 * clamp(s, 0.42, 1.25);
+      // Petit écran : points plus serrés et liens proportionnellement plus longs, sinon rien ne se relie.
+      const n = densityCount(w, h, 17000 * clamp(s * s * 1.3, 0.4, 1), 10, items.length);
+      const reach = 150 * clamp(s, 0.42, 1.25) * (s < 0.75 ? 1.25 : 1);
       for (let i = 0; i < n; i += 1) {
         const p = items[i];
         if (!p) continue;
@@ -185,9 +186,9 @@ function fireflies(seed: number): CanvasScene {
 function snow(seed: number): CanvasScene {
   const rnd = prng(seed);
   const DEPTHS = [
-    { alpha: 0.34, radius: 0.9, speed: 14 },
-    { alpha: 0.52, radius: 1.5, speed: 24 },
-    { alpha: 0.7, radius: 2.3, speed: 38 },
+    { alpha: 0.3, radius: 0.9, speed: 14 },
+    { alpha: 0.44, radius: 1.5, speed: 24 },
+    { alpha: 0.58, radius: 2.1, speed: 38 },
   ] as const;
   const items = Array.from({ length: 132 }, (_, i) => ({
     depth: i % DEPTHS.length,

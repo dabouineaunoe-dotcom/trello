@@ -44,13 +44,13 @@ function SceneCanvas({ id, motion, paused, size }: { id: string; motion: SceneMo
 export const AnimatedScene = memo(function AnimatedScene({ id, motion, paused = false, size = 'board', className }: AnimatedSceneProps) {
   const def = getAnimatedBackground(id);
   const rootRef = useRef<HTMLDivElement>(null);
-  const cssAnimated = def !== undefined && def.engine === 'css';
+  const cssFps = def?.fps ?? 0;
   useEffect(() => {
     const root = rootRef.current;
-    if (!root || !cssAnimated) return undefined;
+    if (!root || cssFps === 0) return undefined;
     const plan = motionPlan(motion);
-    return driveCssScene(root, { fps: plan.fps, timeScale: plan.timeScale, paused });
-  }, [id, cssAnimated, motion, paused]);
+    return driveCssScene(root, { fps: Math.min(plan.fps, cssFps), timeScale: plan.timeScale, paused });
+  }, [id, cssFps, motion, paused]);
 
   if (!def) return <div className={cx(styles.scene, className)} style={{ background: animatedStillCss(id) }} aria-hidden />;
   return (
