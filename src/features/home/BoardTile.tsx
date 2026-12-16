@@ -3,7 +3,7 @@ import { createElement } from 'react';
 import styles from './BoardTile.module.css';
 import { routeHash } from '@/app/router';
 import { VISIBILITY } from '@/features/board/header/visibility';
-import { backgroundStyle } from '@/lib/backgrounds';
+import { stillBackgroundCss } from '@/features/backgrounds';
 import { actions, useIsStarred } from '@/store';
 import type { Board } from '@/types';
 import { cx } from '@/ui';
@@ -14,7 +14,7 @@ export function BoardTile({ board }: { board: Board }) {
   const vis = VISIBILITY[board.visibility];
   return (
     <li className={styles.item}>
-      <a href={routeHash({ name: 'board', boardId: board.id })} className={styles.tile} style={backgroundStyle(board.background)}>
+      <a href={routeHash({ name: 'board', boardId: board.id })} className={styles.tile} style={{ background: stillBackgroundCss(board.background) }}>
         <span className={styles.title}>{board.title}</span>
         <span className={styles.meta}>
           {createElement(vis.icon, { 'aria-hidden': true })}

@@ -1,6 +1,6 @@
 import { useMemo } from 'react';
 import styles from './CreateBoardDialog.module.css';
-import { backgroundStyle } from '@/lib/backgrounds';
+import { stillBackgroundCss } from '@/features/backgrounds';
 import { getTemplate } from '@/lib/templates';
 import type { BoardBackground } from '@/types';
 
@@ -23,7 +23,7 @@ export function BoardPreview({ title, background, templateId }: { title: string;
   }, [templateId]);
 
   return (
-    <div className={styles.preview} style={backgroundStyle(background)} aria-hidden>
+    <div className={styles.preview} style={{ background: stillBackgroundCss(background) }} aria-hidden>
       <span className={styles.previewTitle}>{title.trim() || 'Nouveau tableau'}</span>
       <div className={styles.previewLists}>
         {lists.map((list, i) => (

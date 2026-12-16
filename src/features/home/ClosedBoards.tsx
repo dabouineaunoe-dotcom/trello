@@ -1,7 +1,7 @@
 import { ChevronDown, RotateCcw, Trash2 } from 'lucide-react';
 import { useState } from 'react';
 import styles from './HomePage.module.css';
-import { backgroundStyle } from '@/lib/backgrounds';
+import { stillBackgroundCss } from '@/features/backgrounds';
 import { actions, can } from '@/store';
 import type { Board } from '@/types';
 import { Button, ConfirmDialog, IconButton, cx } from '@/ui';
@@ -25,7 +25,7 @@ export function ClosedBoards({ boards }: { boards: readonly Board[] }) {
             const admin = can(board.id, 'board.admin');
             return (
               <li key={board.id} className={styles.closedItem}>
-                <span className={styles.closedSwatch} style={backgroundStyle(board.background)} aria-hidden />
+                <span className={styles.closedSwatch} style={{ background: stillBackgroundCss(board.background) }} aria-hidden />
                 <span className={styles.closedTitle}>{board.title}</span>
                 {admin ? (
                   <>
