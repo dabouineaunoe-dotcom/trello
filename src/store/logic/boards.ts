@@ -1,6 +1,7 @@
 import type { Ctx, Data } from '../state';
 import { allow, cardsOfBoard, deny, log } from './helpers';
 import { visitBoard } from './prefs';
+import { clampBlur, isKnownBackground } from '@/lib/backgrounds';
 import { remapBundle } from '@/lib/bundle';
 import { makeBoard } from '@/lib/factories';
 import { canViewBoard } from '@/lib/permissions';
@@ -83,6 +84,13 @@ export function importBundle(d: Data, ctx: Ctx, bundle: BoardBundle): ID | null 
   return id;
 }
 
+/** Fond accepté par `updateBoard` (forme validée, flou borné), ou `null` si invalide. */
+function sanitizeBackground(bg: BoardBackground): BoardBackground | null {
+  const out: BoardBackground = { kind: bg.kind, value: bg.value };
+  if (bg.kind === 'image' && clampBlur(bg.blur)) out.blur = clampBlur(bg.blur);
+  return isKnownBackground(out) ? out : null;
+}
+
 export type BoardPatch = Partial<Pick<Board, 'title' | 'description' | 'background' | 'visibility'>>;
 
 export function updateBoard(d: Data, ctx: Ctx, boardId: ID, patch: BoardPatch): void {
@@ -97,7 +105,10 @@ export function updateBoard(d: Data, ctx: Ctx, boardId: ID, patch: BoardPatch): 
     }
   }
   if (patch.description !== undefined) board.description = patch.description;
-  if (patch.background !== undefined) board.background = patch.background;
+  if (patch.background !== undefined) {
+    const bg = sanitizeBackground(patch.background);
+    if (bg) board.background = bg;
+  }
   if (patch.visibility !== undefined) board.visibility = patch.visibility;
   board.updatedAt = ctx.now;
 }

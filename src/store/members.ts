@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useState } from 'react';
 import { useStore } from './store';
+import { rememberPeople } from './v2/peopleCache';
 import { colorFromId } from '@/lib/colors';
 import { getPlatform, isPlatformReady } from '@/platform';
 import type { Member, MemberId } from '@/types';
@@ -37,6 +38,7 @@ export function useMembers(ids: readonly MemberId[]): Record<MemberId, Member> {
     void getPlatform()
       .identity.profiles(key.split('|'))
       .then((profiles) => {
+        rememberPeople(Object.values(profiles));
         if (active) setResolved((prev) => ({ ...prev, ...profiles }));
       });
     return () => {
@@ -62,7 +64,9 @@ export function useMembers(ids: readonly MemberId[]): Record<MemberId, Member> {
 export async function searchPeople(query: string): Promise<Member[]> {
   if (!isPlatformReady()) return [];
   try {
-    return await getPlatform().identity.search(query);
+    const people = await getPlatform().identity.search(query);
+    rememberPeople(people);
+    return people;
   } catch {
     return [];
   }

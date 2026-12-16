@@ -1,3 +1,4 @@
+import { COLLECTION_NAMES } from '@/types';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { actions } from './actions';
 import { initStore, resetStoreForTests, useStore } from './store';
@@ -37,7 +38,7 @@ afterEach(() => {
 
 describe('synchronisation avec le StorageAdapter', () => {
   it('s’abonne une fois par collection et passe « prêt » à la première livraison, sans rien écrire', async () => {
-    expect(storage.subscribeCount).toBe(5);
+    expect(storage.subscribeCount).toBe(COLLECTION_NAMES.length);
     expect(state().sync.status).toBe('loading');
     storage.emitEmpty();
     expect(state().sync.status).toBe('ready');

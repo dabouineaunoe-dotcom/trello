@@ -2,9 +2,12 @@ import { applyPatches, enablePatches, produceWithPatches, type Patch } from 'imm
 import { create } from 'zustand';
 import { INITIAL_STATE, type AppState, type Ctx, type Data } from './state';
 import { LOAD_TIMEOUT_MS, SyncEngine } from './sync';
+import { runEffects } from './v2/effects';
+import { rememberPeople } from './v2/peopleCache';
 import { nowISO } from '@/lib/dates';
+import { deriveBoardKeys, deriveCardNumbers } from '@/lib/numbering';
 import type { Platform, PlatformLimits, StorageError } from '@/platform/types';
-import { COLLECTION_NAMES } from '@/types';
+import { COLLECTION_NAMES, OPTIONAL_COLLECTIONS, type CollectionName } from '@/types';
 import { toast } from '@/ui/Toast/toastStore';
 
 enablePatches();
@@ -25,6 +28,23 @@ const REJECTION_MESSAGES: Record<string, string> = {
   unavailable: 'Modification non enregistrée : le stockage ne répond pas.',
   unknown: 'Modification non enregistrée.',
 };
+
+/**
+ * v2 : complète en mémoire les préfixes de tableaux et numéros de cartes absents des documents
+ * (dérivation déterministe, jamais écrite d'elle-même — voir `lib/numbering`).
+ */
+export function withDerivedFields(patch: Partial<Data>): Partial<Data> {
+  let out = patch;
+  if (patch.boards) {
+    const boards = deriveBoardKeys(patch.boards);
+    if (boards !== patch.boards) out = { ...out, boards };
+  }
+  if (patch.cards) {
+    const cards = deriveCardNumbers(patch.cards);
+    if (cards !== patch.cards) out = { ...out, cards };
+  }
+  return out;
+}
 
 function patchSync(patch: Partial<AppState['sync']>): void {
   useStore.setState((s) => ({ sync: { ...s.sync, ...patch } }));
@@ -56,13 +76,14 @@ export async function initStore(platform: Platform): Promise<void> {
   engine?.stop();
   limits = platform.limits;
   const [me, canWrite] = await Promise.all([platform.identity.me(), platform.identity.canWrite()]);
+  rememberPeople([me]);
   useStore.setState((s) => ({
     me,
     sync: { ...s.sync, persistence: platform.storage.kind, readOnly: canWrite === false },
   }));
   engine = new SyncEngine(platform.storage, {
     getData: () => useStore.getState(),
-    applyRemote: (patch) => useStore.setState(patch),
+    applyRemote: (patch) => useStore.setState(withDerivedFields(patch)),
     onReady: () => {
       endLoading();
       patchSync({ status: 'ready' });
@@ -70,6 +91,12 @@ export async function initStore(platform: Platform): Promise<void> {
     onConfirmedChange: (confirmed) => patchSync({ confirmed }),
     onPendingChange: (pendingWrites) => patchSync({ pendingWrites }),
     onWriteRejected: (error: StorageError, what) => {
+      // v2 : un refus sur une collection facultative (règles anciennes…) reste local et discret,
+      // sauf pour l'abonnement e-mail, que la personne vient de demander.
+      if (what !== 'prefs' && OPTIONAL_COLLECTIONS.includes(what as CollectionName)) {
+        if (what === 'subscriptions') toast.error('Préférence e-mail non enregistrée.');
+        return;
+      }
       // Un refus sur les données partagées vaut pour le reste de la visite (contrat `db`).
       if (error.code === 'denied' && what !== 'prefs') patchSync({ readOnly: true });
       if (what !== 'prefs') toast.error(REJECTION_MESSAGES[error.code] ?? (REJECTION_MESSAGES.unknown as string));
@@ -116,6 +143,8 @@ function touchesEntities(patches: Patch[]): boolean {
 export interface CommitOptions {
   /** Si défini et que l'action a changé quelque chose : toast avec « Annuler ». */
   undo?: string;
+  /** v2 : ne pas appliquer les effets (notifications, automatisations) — lecture/marquage de notifications. */
+  skipEffects?: boolean;
 }
 
 /**
@@ -128,7 +157,7 @@ export function commit<R>(recipe: (d: Data, ctx: Ctx) => R, options: CommitOptio
   const prev = useStore.getState();
   const ctx = makeCtx();
   let result: R | undefined;
-  const [next, patches, inverse] = produceWithPatches(prev, (draft) => {
+  const [mid, mainPatches, mainInverse] = produceWithPatches(prev, (draft) => {
     result = recipe(draft, ctx);
   });
   if (ctx.denied) {
@@ -136,7 +165,13 @@ export function commit<R>(recipe: (d: Data, ctx: Ctx) => R, options: CommitOptio
     toast.error(ctx.denied);
     return result;
   }
-  if (patches.length === 0) return result;
+  if (mainPatches.length === 0) return result;
+  // v2 : numéros, automatisations, suivi automatique, notifications (même modification).
+  const [next, effectPatches, effectInverse] = options.skipEffects
+    ? [mid, [], []]
+    : produceWithPatches(mid, (draft) => runEffects(prev, mid, draft, ctx, mainPatches));
+  const patches = [...mainPatches, ...effectPatches];
+  const inverse = [...effectInverse, ...mainInverse];
   if (prev.sync.readOnly && touchesEntities(patches)) {
     toast.error('Lecture seule : vous ne pouvez pas modifier ces données.');
     return undefined;

@@ -1,6 +1,22 @@
 import { DEFAULT_PREFS } from '@/lib/factories';
 import type { PlatformLimits } from '@/platform/types';
-import type { Activity, Board, Card, CardFilter, FileBlob, ID, ISO, List, Member, MemberId, UserPrefs } from '@/types';
+import type {
+  Activity,
+  AppNotification,
+  Automation,
+  Board,
+  Card,
+  CardFilter,
+  EmailSubscription,
+  FileBlob,
+  GitHubBoardConfig,
+  ID,
+  ISO,
+  List,
+  Member,
+  MemberId,
+  UserPrefs,
+} from '@/types';
 
 /** Données métier : entités normalisées par id + préférences. C'est ce que les actions modifient. */
 export interface Data {
@@ -9,6 +25,14 @@ export interface Data {
   cards: Record<ID, Card>;
   activity: Record<ID, Activity>;
   files: Record<ID, FileBlob>;
+  /** v2 : notifications (celles de l'utilisateur courant ; celles créées pour d'autres le temps de l'écriture). */
+  notifications: Record<ID, AppNotification>;
+  /** v2 : règles d'automatisation de tous les tableaux. */
+  automations: Record<ID, Automation>;
+  /** v2 : réglages GitHub par id de tableau. */
+  github: Record<ID, GitHubBoardConfig>;
+  /** v2 : abonnement e-mail de l'utilisateur courant (clé = son id). */
+  subscriptions: Record<MemberId, EmailSubscription>;
   prefs: UserPrefs;
 }
 
@@ -61,6 +85,10 @@ export const EMPTY_DATA: Data = {
   cards: {},
   activity: {},
   files: {},
+  notifications: {},
+  automations: {},
+  github: {},
+  subscriptions: {},
   prefs: DEFAULT_PREFS,
 };
 

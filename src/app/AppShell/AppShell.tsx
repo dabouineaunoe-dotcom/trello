@@ -9,6 +9,7 @@ import { SkipLink, TopBar } from './TopBar';
 import { ErrorBoundary } from '../ErrorBoundary';
 import { navigate, routeHash, type Route } from '../router';
 import { appUi, useAppUi } from '../uiStore';
+import { BoardBackdrop, needsBackdrop, stillBackgroundCss } from '@/features/backgrounds';
 import { BoardPage } from '@/features/board/BoardPage';
 import { CreateBoardDialog } from '@/features/home/CreateBoardDialog';
 import { HomePage } from '@/features/home/HomePage';
@@ -96,12 +97,19 @@ export function AppShell({ route }: AppShellProps) {
   else main = <BoardPage key={board.id} boardId={board.id} />;
 
   const nav = { mainRoute, activeBoardId: board?.id, plannerOpen };
+  const backdrop = immersive && needsBackdrop(board.background);
 
   return (
     <div
       className={cx(styles.shell, immersive && styles.immersive, plannerOpen && styles.withPlanner)}
-      style={immersive ? { background: `linear-gradient(var(--board-veil), var(--board-veil)), ${backgroundCss(board.background)}` } : undefined}
+      style={
+        immersive
+          ? { background: backdrop ? stillBackgroundCss(board.background) : `linear-gradient(var(--board-veil), var(--board-veil)), ${backgroundCss(board.background)}` }
+          : undefined
+      }
     >
+      {/* Fond animé ou photo floutée : calque derrière toute la charpente ; en pause si le tableau est recouvert. */}
+      {immersive && backdrop ? <BoardBackdrop background={board.background} paused={mobile && plannerOpen} /> : null}
       <SkipLink />
       <TopBar
         glass={immersive}

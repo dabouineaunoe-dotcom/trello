@@ -2,7 +2,8 @@ import { applyPatches, type Patch } from 'immer';
 import type { Data } from './state';
 import { DEFAULT_PREFS } from '@/lib/factories';
 import type { StorageAdapter, StorageError, Unsubscribe } from '@/platform/types';
-import { COLLECTION_NAMES, type CollectionMap, type CollectionName, type UserPrefs } from '@/types';
+import { isDerivedKey, isDerivedNumber } from '@/lib/numbering';
+import { COLLECTION_NAMES, OPTIONAL_COLLECTIONS, type Board, type Card, type CollectionMap, type CollectionName, type UserPrefs } from '@/types';
 
 /** Regroupement des écritures (SPEC §4). */
 export const WRITE_DEBOUNCE_MS = 300;
@@ -34,6 +35,28 @@ export interface SyncHost {
 
 function sameJson(a: unknown, b: unknown): boolean {
   return a === b || JSON.stringify(a) === JSON.stringify(b);
+}
+
+/** Collections dont la livraison conditionne « prêt » / « confirmé » (les v2 sont facultatives). */
+const CORE_COLLECTIONS = COLLECTION_NAMES.filter((c) => !OPTIONAL_COLLECTIONS.includes(c));
+const REQUIRED_PARTS = CORE_COLLECTIONS.length + 1;
+
+/**
+ * Égalité « locale ≡ distante » en ignorant les champs v2 dérivés en mémoire et non écrits
+ * (`Card.number`, `Board.key` : voir `lib/numbering`) — sinon chaque instantané recréerait
+ * toutes les cartes anciennes.
+ */
+function sameEntity(collection: CollectionName, mine: Entity, remote: Entity): boolean {
+  if (sameJson(mine, remote)) return true;
+  if (collection === 'cards' && isDerivedNumber(mine as Card) && (remote as Card).number === undefined) {
+    const { number: _n, ...rest } = mine as Card;
+    return sameJson(rest, remote);
+  }
+  if (collection === 'boards' && isDerivedKey(mine as Board) && (remote as Board).key === undefined) {
+    const { key: _k, ...rest } = mine as Board;
+    return sameJson(rest, remote);
+  }
+  return false;
 }
 
 /**
@@ -87,7 +110,11 @@ export class SyncEngine {
             this.applyCollection(collection, snap.entities);
             this.markDelivered(collection, snap.fromCache);
           },
-          (error) => this.host.onFatal(error),
+          (error) => {
+            // v2 : une collection facultative illisible reste vide, la page continue.
+            if (OPTIONAL_COLLECTIONS.includes(collection)) this.markDelivered(collection, false);
+            else this.host.onFatal(error);
+          },
         ),
       );
     }
@@ -120,7 +147,7 @@ export class SyncEngine {
     const before = this.isConfirmed();
     if (fromCache) this.confirmedParts.delete(part);
     else this.confirmedParts.add(part);
-    if (!this.ready && this.delivered.size === COLLECTION_NAMES.length + 1) {
+    if (!this.ready && this.countRequired(this.delivered) === REQUIRED_PARTS) {
       this.ready = true;
       this.host.onReady();
     }
@@ -128,7 +155,13 @@ export class SyncEngine {
   }
 
   private isConfirmed(): boolean {
-    return this.confirmedParts.size === COLLECTION_NAMES.length + 1;
+    return this.countRequired(this.confirmedParts) === REQUIRED_PARTS;
+  }
+
+  private countRequired(parts: ReadonlySet<string>): number {
+    let n = 0;
+    for (const part of parts) if (!OPTIONAL_COLLECTIONS.includes(part as CollectionName)) n += 1;
+    return n;
   }
 
   private isBusy(key: string): boolean {
@@ -150,7 +183,7 @@ export class SyncEngine {
         if (mine) next[remote.id] = mine;
         continue;
       }
-      if (mine && sameJson(mine, remote)) next[remote.id] = mine;
+      if (mine && sameEntity(collection, mine, remote)) next[remote.id] = mine;
       else {
         next[remote.id] = remote;
         changed = true;

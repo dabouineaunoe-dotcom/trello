@@ -12,6 +12,8 @@
   /* le fond du tableau ne doit pas se répéter ni défiler */
   background-attachment: fixed;
   overflow: hidden;
+  /* le calque de fond animé (`BoardBackdrop`, z-index négatif) reste au-dessus de ce fond */
+  isolation: isolate;
 }
 
 .immersive {

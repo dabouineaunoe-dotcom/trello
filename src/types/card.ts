@@ -1,5 +1,6 @@
 /** Carte et son contenu, activité, fichiers (SPEC §4). */
 import type { CustomFieldValue } from './board';
+import type { CardGithub } from './v2';
 import type { ISO, ID, MemberId } from './base';
 
 // ---------------------------------------------------------------------------------------------
@@ -63,6 +64,8 @@ export interface Comment {
   text: string;
   createdAt: ISO;
   editedAt?: ISO;
+  /** v2 : personnes mentionnées choisies dans l'autocomplétion (en plus de l'analyse du texte). */
+  mentions?: MemberId[];
 }
 
 export interface Card {
@@ -95,6 +98,14 @@ export interface Card {
   createdAt: ISO;
   updatedAt: ISO;
   createdBy: MemberId;
+  /**
+   * v2 (SPEC §11) : numéro court, unique dans le tableau (`#12`, référence `KEY-12`). Attribué à
+   * la création ; pour une carte ancienne, dérivé de façon déterministe par le store sans être
+   * écrit (enregistré à la prochaine modification). Lire avec `cardNumber(card)`.
+   */
+  number?: number;
+  /** v2 (SPEC §11) : éléments GitHub liés (PR, issues, branches, commits). */
+  github?: CardGithub;
 }
 
 // ---------------------------------------------------------------------------------------------
@@ -139,6 +150,15 @@ export const ACTIVITY_TYPES = [
   'card.checkitem.undone',
   'card.comment',
   'card.template',
+  // v2
+  'card.watch',
+  'card.github.link',
+  'card.github.unlink',
+  'automation.run',
+  'automation.create',
+  'automation.update',
+  'automation.delete',
+  'board.github',
 ] as const;
 export type ActivityType = (typeof ACTIVITY_TYPES)[number];
 

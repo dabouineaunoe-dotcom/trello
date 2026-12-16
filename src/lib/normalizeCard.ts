@@ -2,6 +2,7 @@
 import { isLabelColor } from './colors';
 import { bool, EPOCH, iso, isObject, isoOr, key, keys, list, num, oneOf, str } from './sanitize';
 import { isSafeKey } from './ids';
+import { cardNumberField, normalizeCardGithub } from './normalizeV2';
 import type { Attachment, Card, CardCover, CheckItem, Checklist, Comment, CustomFieldValue } from '@/types';
 
 function normalizeCheckItem(raw: unknown): CheckItem | null {
@@ -60,6 +61,7 @@ function normalizeComment(raw: unknown): Comment | null {
   };
   const editedAt = iso(raw.editedAt);
   if (editedAt) c.editedAt = editedAt;
+  if (Array.isArray(raw.mentions)) c.mentions = keys(raw.mentions).slice(0, 50);
   return c;
 }
 
@@ -120,6 +122,11 @@ export function normalizeCard(raw: unknown): Card | null {
   const cover = normalizeCover(raw.cover);
   if (cover) card.cover = cover;
   if (typeof raw.calendarEventId === 'string' && raw.calendarEventId) card.calendarEventId = raw.calendarEventId;
+  // v2 : facultatifs ; un numéro absent est dérivé par le store (lib/numbering), jamais ici.
+  const number = cardNumberField(raw.number);
+  if (number !== undefined) card.number = number;
+  const github = normalizeCardGithub(raw.github);
+  if (github) card.github = github;
   return card;
 }
 

@@ -3,11 +3,12 @@
  * Chaque `normalizeX` renvoie une entité complète et bien typée, ou `null` si l'essentiel manque.
  * Rien ici ne lève d'exception : une donnée abîmée est réparée ou ignorée.
  */
-import { DEFAULT_BACKGROUND, isKnownBackground } from './backgrounds';
+import { clampBlur, DEFAULT_BACKGROUND, isKnownBackground } from './backgrounds';
 import { isLabelColor, isLabelShade } from './colors';
 import { isSafeKey } from './ids';
 import { normalizeCard } from './normalizeCard';
 import { normalizePrefs } from './normalizePrefs';
+import { boardV2Fields, watchersField, normalizeAutomation, normalizeGithubConfig, normalizeNotification, normalizeSubscription } from './normalizeV2';
 import { bool, EPOCH, isObject, isoOr, key, keys, list, num, oneOf, str, type Raw } from './sanitize';
 import { BOARD_ROLES } from '@/types';
 import type { Activity, Board, BoardBackground, BoardRole, CollectionMap, CollectionName, CustomFieldDef, FileBlob, Label, List } from '@/types';
@@ -46,9 +47,13 @@ function normalizeCustomField(raw: unknown): CustomFieldDef | null {
 function normalizeBackground(raw: unknown): BoardBackground {
   if (!isObject(raw)) return DEFAULT_BACKGROUND;
   const bg: BoardBackground = {
-    kind: oneOf(raw.kind, ['color', 'gradient', 'image'] as const, 'gradient'),
+    kind: oneOf(raw.kind, ['color', 'gradient', 'image', 'animated'] as const, 'gradient'),
     value: str(raw.value),
   };
+  if (bg.kind === 'image') {
+    const blur = clampBlur(raw.blur);
+    if (blur) bg.blur = blur;
+  }
   return isKnownBackground(bg) ? bg : DEFAULT_BACKGROUND;
 }
 
@@ -94,6 +99,7 @@ export function normalizeBoard(raw: unknown): Board | null {
     roles,
     memberIds: Object.keys(roles),
     ownerId,
+    ...boardV2Fields(raw),
   };
 }
 
@@ -111,6 +117,7 @@ export function normalizeList(raw: unknown): List | null {
     collapsed: bool(raw.collapsed),
   };
   if (isLabelColor(raw.color)) out.color = raw.color;
+  Object.assign(out, watchersField(raw.watchers));
   return out;
 }
 
@@ -151,6 +158,10 @@ const NORMALIZERS: { [C in CollectionName]: (raw: unknown) => CollectionMap[C] |
   cards: normalizeCard,
   activity: normalizeActivity,
   files: normalizeFile,
+  notifications: normalizeNotification,
+  automations: normalizeAutomation,
+  github: normalizeGithubConfig,
+  subscriptions: normalizeSubscription,
 };
 
 /** Assainit un document brut de la collection `name`. */

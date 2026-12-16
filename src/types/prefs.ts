@@ -1,5 +1,6 @@
 /** Préférences privées, personnes, filtres (SPEC §4, §5). */
 import type { ISO, ID, MemberId } from './base';
+import type { NotificationType } from './v2';
 
 // ---------------------------------------------------------------------------------------------
 // Préférences utilisateur (privées)
@@ -8,6 +9,13 @@ import type { ISO, ID, MemberId } from './base';
 export type ThemePref = 'light' | 'dark' | 'system';
 export type BoardViewKind = 'board' | 'table' | 'calendar';
 export type PlannerRange = 'day' | '3days' | 'week';
+/**
+ * Animations des fonds de tableau (SPEC §12) : `on` = animées, `reduced` = animation ralentie /
+ * allégée, `off` = image fixe. `prefers-reduced-motion` du système l'emporte toujours
+ * (`lib/backgrounds.effectiveBackgroundMotion`).
+ */
+export type BackgroundMotion = 'on' | 'reduced' | 'off';
+export const BACKGROUND_MOTIONS = ['on', 'reduced', 'off'] as const satisfies readonly BackgroundMotion[];
 
 /** Note rapide de la boîte de réception personnelle, à déposer plus tard dans une liste. */
 export interface InboxItem {
@@ -51,6 +59,25 @@ export interface UserPrefs {
    * replier/déplier sans modifier le tableau).
    */
   collapsedListIds: ID[];
+  /** v2 (SPEC §12) : animations des fonds. Défaut `on`. */
+  backgroundMotion: BackgroundMotion;
+  /**
+   * v2 (SPEC §9) : suivre automatiquement les cartes qu'on crée, qu'on commente ou auxquelles on
+   * s'assigne. Défaut `true`.
+   */
+  autoWatch: boolean;
+  /** v2 (SPEC §9) : notifications affichées dans la cloche. */
+  notifications: NotificationPrefs;
+  /**
+   * v2 (SPEC §9) : état local de l'interface « Alertes par e-mail » (la source de vérité de
+   * l'envoi est `subscriptions/{userId}`). Défaut `false`.
+   */
+  emailOptIn: boolean;
+}
+
+export interface NotificationPrefs {
+  /** Types affichés dans la cloche (défaut : tous). */
+  inApp: NotificationType[];
 }
 
 /** Personne telle que l'utilisateur courant la voit, maintenant. Ne jamais persister. */

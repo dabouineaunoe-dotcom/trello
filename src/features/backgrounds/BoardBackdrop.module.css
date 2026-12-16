@@ -1,0 +1,25 @@
+/* Derrière la charpente : `.shell` isole son empilement (`isolation: isolate`), -1 reste donc
+   au-dessus du fond du shell et sous tout son contenu. */
+.backdrop {
+  position: absolute;
+  inset: 0;
+  z-index: var(--z-below);
+  overflow: hidden;
+  pointer-events: none;
+  contain: strict;
+}
+
+.photo {
+  position: absolute;
+}
+
+/* Voile de lisibilité : plus dense en haut, là où l'en-tête du tableau écrit à même le fond. */
+.veil {
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(180deg, var(--backdrop-veil-top) 0, var(--backdrop-veil) 220px);
+}
+
+.backdrop[data-backdrop='photo'] .veil {
+  background: var(--board-veil);
+}

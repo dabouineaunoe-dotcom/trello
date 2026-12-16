@@ -201,6 +201,8 @@ export const actions = {
   setLabelsExpanded: bind(prefs.setLabelsExpanded),
   updatePlannerPrefs: bind(prefs.updatePlannerPrefs),
   setCalendarOverlay: bind(prefs.setCalendarOverlay),
+  /** Animations des fonds (SPEC §12) : `'on' | 'reduced' | 'off'`. */
+  setBackgroundMotion: bind(prefs.setBackgroundMotion),
   addInboxItem: bind(prefs.addInboxItem),
   updateInboxItem: bind(prefs.updateInboxItem),
   removeInboxItem: bind(prefs.removeInboxItem, 'Note supprimée'),

@@ -1,4 +1,4 @@
-import type { BoardBackground } from '@/types';
+import type { BackgroundMotion, BoardBackground } from '@/types';
 
 /**
  * Fonds de tableau. On ne persiste que la **clé** ; le CSS vient d'ici (aucune valeur CSS libre
@@ -44,13 +44,50 @@ const BY_KEY = new Map<string, BackgroundPreset>(
 
 const DATA_IMAGE = /^data:image\/(?:png|jpeg|gif|webp);base64,[A-Za-z0-9+/=]+$/;
 
+/**
+ * Identifiant d'un fond animé (v2, SPEC §12). Le catalogue des animations appartient à
+ * `features/backgrounds` : ici on ne valide que la forme, pour qu'un identifiant ajouté plus tard
+ * (ou inconnu d'une version ancienne) reste un document valide.
+ */
+export const ANIMATED_ID = /^[a-z][a-z0-9-]{0,39}$/;
+
+export function isAnimatedBackgroundId(value: unknown): value is string {
+  return typeof value === 'string' && ANIMATED_ID.test(value);
+}
+
+/** Flou maximal d'un fond photo (px). */
+export const MAX_BACKGROUND_BLUR = 40;
+
+/** Flou d'un fond photo ramené à un entier 0..40 (0 = net ; valeur invalide = 0). */
+export function clampBlur(value: unknown): number {
+  if (typeof value !== 'number' || !Number.isFinite(value)) return 0;
+  return Math.max(0, Math.min(MAX_BACKGROUND_BLUR, Math.round(value)));
+}
+
 export function isKnownBackground(bg: BoardBackground): boolean {
   if (bg.kind === 'image') return DATA_IMAGE.test(bg.value);
+  if (bg.kind === 'animated') return ANIMATED_ID.test(bg.value);
   return BY_KEY.has(`${bg.kind}:${bg.value}`);
+}
+
+/**
+ * Fond fixe sous un fond animé : affiché tant que l'animation n'est pas montée, quand les
+ * animations sont désactivées, ou pour un identifiant inconnu. `features/backgrounds` peut
+ * fournir sa propre image fixe par animation ; celle-ci est le repli commun.
+ */
+export const ANIMATED_FALLBACK_CSS = 'linear-gradient(145deg, #15133a 0%, #3a2a86 45%, #1f6fb5 100%)';
+
+/**
+ * Mode d'animation effectif : `prefers-reduced-motion: reduce` du système force `off` (image
+ * fixe, SPEC §12) ; sinon la préférence utilisateur.
+ */
+export function effectiveBackgroundMotion(pref: BackgroundMotion, systemReducedMotion: boolean): BackgroundMotion {
+  return systemReducedMotion ? 'off' : pref;
 }
 
 /** Valeur CSS `background` d'un fond. Clé inconnue = fond par défaut. */
 export function backgroundCss(bg: BoardBackground | undefined): string {
+  if (bg?.kind === 'animated') return ANIMATED_FALLBACK_CSS;
   if (bg?.kind === 'image' && DATA_IMAGE.test(bg.value)) {
     return `linear-gradient(rgba(12, 12, 30, 0.35), rgba(12, 12, 30, 0.35)), url("${bg.value}") center / cover no-repeat`;
   }
@@ -61,4 +98,14 @@ export function backgroundCss(bg: BoardBackground | undefined): string {
 /** Style en ligne pour une tuile ou la page d'un tableau. */
 export function backgroundStyle(bg: BoardBackground | undefined): { background: string } {
   return { background: backgroundCss(bg) };
+}
+
+/**
+ * Filtre CSS d'un fond photo flou (`blur(Npx)`), ou `undefined`. À appliquer sur un calque
+ * dédié (le flou d'un `background` déborde : prévoir `inset: -2×N px` ou `overflow: hidden`).
+ */
+export function backgroundFilter(bg: BoardBackground | undefined): string | undefined {
+  if (bg?.kind !== 'image') return undefined;
+  const blur = clampBlur(bg.blur);
+  return blur ? `blur(${blur}px)` : undefined;
 }

@@ -33,15 +33,19 @@ export interface Label {
 // Tableau
 // ---------------------------------------------------------------------------------------------
 
-export type BoardBackgroundKind = 'color' | 'gradient' | 'image';
+export type BoardBackgroundKind = 'color' | 'gradient' | 'image' | 'animated';
 
 /**
  * Fond d'un tableau. `value` est une **clé** de `lib/backgrounds` pour `color` et `gradient`
- * (jamais du CSS libre venant de la base), et une data: URL d'image pour `image`.
+ * (jamais du CSS libre venant de la base), une data: URL d'image pour `image` (fond photo), et
+ * l'**identifiant** d'une animation pour `animated` (v2, SPEC §12 : `[a-z][a-z0-9-]{0,39}`, rendu
+ * par `features/backgrounds` ; identifiant inconnu = fond fixe de repli `backgroundCss`).
  */
 export interface BoardBackground {
   kind: BoardBackgroundKind;
   value: string;
+  /** v2, `kind: 'image'` uniquement : flou en pixels (entier 1..40). Absent = net. */
+  blur?: number;
 }
 
 export type BoardVisibility = 'private' | 'workspace' | 'public';
@@ -107,6 +111,14 @@ export interface Board {
   memberIds: MemberId[];
   /** Créateur du tableau (information ; les droits viennent de `roles`). */
   ownerId: MemberId;
+  /**
+   * v2 (SPEC §11) : préfixe des références de cartes (`K4L` → `K4L-12`), `[A-Z][A-Z0-9]{1,5}`.
+   * Absent d'un document ancien : le store en dérive un du titre, unique, **sans l'écrire**
+   * (il sera enregistré à la prochaine modification du tableau). Lire avec `boardKey(board)`.
+   */
+  key?: string;
+  /** v2 (SPEC §9) : personnes qui suivent tout le tableau. */
+  watchers?: MemberId[];
 }
 
 // ---------------------------------------------------------------------------------------------
@@ -123,4 +135,6 @@ export interface List {
   collapsed: boolean;
   /** Clé de couleur d'étiquette (`LabelColor`) ; absent = neutre. */
   color?: string;
+  /** v2 (SPEC §9) : personnes qui suivent toutes les cartes de la liste. */
+  watchers?: MemberId[];
 }

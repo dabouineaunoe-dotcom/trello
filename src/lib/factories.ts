@@ -1,6 +1,7 @@
 import { DEFAULT_BACKGROUND } from './backgrounds';
 import { nowISO } from './dates';
 import { newId } from './ids';
+import { NOTIFICATION_TYPES } from '@/types';
 import type { Board, Card, CardFilter, Label, LabelColor, List, MemberId, UserPrefs } from '@/types';
 
 /** Étiquettes posées sur tout nouveau tableau (sans nom, comme une palette prête à l'emploi). */
@@ -67,6 +68,10 @@ export const DEFAULT_PREFS: UserPrefs = {
   planner: { open: false, range: 'week', hiddenCalendarIds: [] },
   calendarOverlay: false,
   collapsedListIds: [],
+  backgroundMotion: 'on',
+  autoWatch: true,
+  notifications: { inApp: [...NOTIFICATION_TYPES] },
+  emailOptIn: false,
 };
 
 export const EMPTY_FILTER: CardFilter = {

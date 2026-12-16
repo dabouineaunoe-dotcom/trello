@@ -250,3 +250,30 @@ pas porter d'effet de bord nécessaire au démarrage : `features/planner/planner
 ## 10. UI et design
 
 Voir DESIGN.md.
+
+## 11. Version 2 — API du socle (SPEC §8 à §12)
+
+Règle de compatibilité : tous les nouveaux champs sont **facultatifs** dans les documents ; la
+normalisation (`lib/normalize*`) remplit les défauts **en mémoire**, rien n'est réécrit au
+chargement. Une entité n'est écrite que si une action la modifie.
+
+### 11.1 Fonds animés et photo (SPEC §12) — pour `features/backgrounds`
+
+- `BoardBackground.kind` : `'color' | 'gradient' | 'image' | 'animated'`.
+  - `animated` : `value` = identifiant d'animation, forme `[a-z][a-z0-9-]{0,39}`
+    (`ANIMATED_ID`, `isAnimatedBackgroundId(v)`). Le **catalogue** (aurore, vagues…) appartient à
+    `features/backgrounds` ; un identifiant bien formé mais inconnu doit s'afficher avec un repli
+    fixe. `backgroundCss(bg)` / `backgroundStyle(bg)` renvoient pour `animated` un dégradé fixe
+    commun (`ANIMATED_FALLBACK_CSS`) : à poser sous le calque animé.
+  - `image` (fond photo, data URL ≤ 300 Ko) : `blur?: number` facultatif, entier 1..40 px
+    (`clampBlur`, `MAX_BACKGROUND_BLUR`) ; `backgroundFilter(bg)` → `'blur(Npx)'` ou `undefined`
+    (à appliquer sur un calque dédié).
+- Écriture : `actions.updateBoard(boardId, { background })` / `createBoard({ …, background })` ;
+  `updateBoard` ignore un fond invalide (forme validée par `isKnownBackground`).
+- Préférence privée `prefs.backgroundMotion: 'on' | 'reduced' | 'off'` (`BackgroundMotion`,
+  `BACKGROUND_MOTIONS`, défaut `'on'`) ; écriture `actions.setBackgroundMotion(mode)` ; lecture
+  `useBackgroundMotion()`. Mode effectif : `effectiveBackgroundMotion(pref, systemReduced)`
+  (`lib/backgrounds`) → `prefers-reduced-motion` force `'off'` (image fixe).
+- Limite connue : une version **ancienne** de la page (avant v2) qui lit un fond `animated`
+  l'affiche avec le fond par défaut ; elle ne le réécrit que si quelqu'un modifie ce tableau
+  avec elle.

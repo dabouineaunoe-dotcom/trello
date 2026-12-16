@@ -2,6 +2,8 @@
 import { DEFAULT_PREFS } from './factories';
 import { isSafeKey } from './ids';
 import { bool, EPOCH, iso, isObject, isoOr, key, keys, list, oneOf, str } from './sanitize';
+import { isNotificationType } from './normalizeV2';
+import { BACKGROUND_MOTIONS } from '@/types';
 import type { InboxItem, UserPrefs } from '@/types';
 
 function normalizeInboxItem(raw: unknown): InboxItem | null {
@@ -40,6 +42,15 @@ export function normalizePrefs(raw: unknown): UserPrefs {
     },
     calendarOverlay: bool(raw.calendarOverlay),
     collapsedListIds: keys(raw.collapsedListIds).slice(0, 500),
+    backgroundMotion: oneOf(raw.backgroundMotion, BACKGROUND_MOTIONS, DEFAULT_PREFS.backgroundMotion),
+    autoWatch: bool(raw.autoWatch, DEFAULT_PREFS.autoWatch),
+    notifications: {
+      inApp:
+        isObject(raw.notifications) && Array.isArray(raw.notifications.inApp)
+          ? [...new Set(list(raw.notifications.inApp, (t) => (isNotificationType(t) ? t : null)))]
+          : [...DEFAULT_PREFS.notifications.inApp],
+    },
+    emailOptIn: bool(raw.emailOptIn),
   };
   if (typeof planner.defaultCalendarId === 'string') prefs.planner.defaultCalendarId = planner.defaultCalendarId;
   return prefs;

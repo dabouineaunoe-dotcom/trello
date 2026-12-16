@@ -35,7 +35,7 @@ import {
 } from './selectorsExtra';
 import type { SyncState } from './state';
 import { useStore } from './store';
-import type { Activity, Attachment, Board, BoardRole, BoardViewKind, Card, CardFilter, ID, List, Member, Permission, UserPrefs } from '@/types';
+import type { Activity, Attachment, BackgroundMotion, Board, BoardRole, BoardViewKind, Card, CardFilter, ID, List, Member, Permission, UserPrefs } from '@/types';
 
 /**
  * Raccourcis de lecture (tous mémoïsés : références stables). Pour tout autre besoin :
@@ -97,6 +97,11 @@ export function useSearch(query: string, limit = 20): SearchResults {
 /** L'utilisateur courant (`id === ''` s'il n'a pas d'identité). */
 export const useMe = (): Member => useStore((s) => s.me);
 export const usePrefs = (): UserPrefs => useStore((s) => s.prefs);
+/**
+ * Préférence « Animations des fonds » (SPEC §12). Combiner avec `prefers-reduced-motion` via
+ * `effectiveBackgroundMotion(pref, systemReduced)` (`lib/backgrounds`).
+ */
+export const useBackgroundMotion = (): BackgroundMotion => useStore((s) => s.prefs.backgroundMotion);
 export const useSync = (): SyncState => useStore((s) => s.sync);
 /** `true` quand les données partagées ne sont pas modifiables (masquer ou désactiver les contrôles). */
 export const useReadOnly = (): boolean => useStore((s) => s.sync.readOnly);

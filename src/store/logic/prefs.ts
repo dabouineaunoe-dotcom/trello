@@ -2,7 +2,8 @@ import type { Ctx, Data } from '../state';
 import { allowList, cardsOf, insertPosition } from './helpers';
 import { makeCard } from '@/lib/factories';
 import { newId } from '@/lib/ids';
-import type { BoardViewKind, ID, InboxItem, PlannerPrefs, ThemePref } from '@/types';
+import { BACKGROUND_MOTIONS } from '@/types';
+import type { BackgroundMotion, BoardViewKind, ID, InboxItem, PlannerPrefs, ThemePref } from '@/types';
 
 const MAX_RECENT = 12;
 
@@ -47,6 +48,12 @@ export function setListCollapsed(d: Data, _ctx: Ctx, listId: ID, collapsed: bool
   const has = d.prefs.collapsedListIds.includes(listId);
   if (collapsed && !has) d.prefs.collapsedListIds.push(listId);
   if (!collapsed && has) d.prefs.collapsedListIds = d.prefs.collapsedListIds.filter((id) => id !== listId);
+}
+
+/** Animations des fonds de tableau (SPEC §12) : `on` | `reduced` | `off`. */
+export function setBackgroundMotion(d: Data, _ctx: Ctx, motion: BackgroundMotion): void {
+  if (!(BACKGROUND_MOTIONS as readonly string[]).includes(motion)) return;
+  d.prefs.backgroundMotion = motion;
 }
 
 export function setCalendarOverlay(d: Data, _ctx: Ctx, enabled: boolean): void {

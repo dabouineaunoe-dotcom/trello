@@ -77,6 +77,8 @@
   /* ---- Empilement ---- */
   --z-base: 0;
   /* Empilement local à un composant (en-têtes collants d'une grille, poignées…) : 1 à 4, jamais plus. */
+  /* Calque de fond d'un conteneur isolé (`isolation: isolate`) : fond animé du tableau. */
+  --z-below: -1;
   --z-raised: 1;
   --z-raised-2: 2;
   --z-raised-3: 3;
@@ -113,6 +115,10 @@
   --glass-active: linear-gradient(rgba(255, 255, 255, 0.34), rgba(255, 255, 255, 0.34)), rgba(14, 11, 38, 0.3);
   /* Voile posé par l'AppShell sur tout fond de tableau (contraste du texte clair). */
   --board-veil: rgba(12, 10, 36, 0.14);
+  /* Voile des fonds animés et des photos floutées (calque `BoardBackdrop`) : plus dense en haut,
+     sous l'en-tête du tableau. Renforcé en thème sombre (voir plus bas). */
+  --backdrop-veil: rgba(12, 10, 36, 0.16);
+  --backdrop-veil-top: rgba(10, 8, 34, 0.34);
   --glass-border: rgba(255, 255, 255, 0.18);
   --glass-chrome: rgba(14, 11, 38, 0.34);
   --on-glass: #ffffff;
@@ -275,6 +281,10 @@
 /* ------------------------------------------------------------------------------ thème sombre */
 [data-theme='dark'] {
   color-scheme: dark;
+
+  /* Fonds animés : un peu plus sourds la nuit, accordés aux listes sombres. */
+  --backdrop-veil: rgba(8, 7, 24, 0.34);
+  --backdrop-veil-top: rgba(8, 7, 24, 0.46);
 
   --bg: #100f1c;
   --bg-sunken: #0a0914;

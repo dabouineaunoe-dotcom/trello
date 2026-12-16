@@ -1,5 +1,5 @@
 import { StorageError, type CollectionSnapshot, type PrefsSnapshot, type StorageAdapter, type Unsubscribe } from '@/platform/types';
-import type { CollectionMap, CollectionName, UserPrefs } from '@/types';
+import { COLLECTION_NAMES, type CollectionMap, type CollectionName, type UserPrefs } from '@/types';
 
 interface Deferred {
   resolve: () => void;
@@ -82,7 +82,7 @@ export class FakeStorage implements StorageAdapter {
 
   /** Tout livrer vide (base neuve), préférences comprises. */
   emitEmpty(): void {
-    for (const c of ['boards', 'lists', 'cards', 'activity', 'files'] as const) this.emit(c, []);
+    for (const c of COLLECTION_NAMES) this.emit(c, []);
     this.emitPrefs(null);
   }
 

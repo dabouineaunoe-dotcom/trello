@@ -1,17 +1,22 @@
 import type { Ctx, Data } from '../state';
 import { allowCard, log, touchCard } from './helpers';
 import { newId } from '@/lib/ids';
-import type { CustomFieldValue, ID } from '@/types';
+import type { CustomFieldValue, ID, MemberId } from '@/types';
 
 // ----------------------------------------------------------------------------- commentaires
 
-export function addComment(d: Data, ctx: Ctx, cardId: ID, text: string): ID | null {
+/**
+ * @param options.mentionIds v2 : personnes choisies dans l'autocomplétion `@` (notifiées en plus
+ * de celles reconnues dans le texte).
+ */
+export function addComment(d: Data, ctx: Ctx, cardId: ID, text: string, options: { mentionIds?: MemberId[] } = {}): ID | null {
   if (!allowCard(d, ctx, cardId, 'comment')) return null;
   const card = d.cards[cardId];
   const clean = text.trim();
   if (!card || !clean) return null;
   const id = newId();
-  card.comments.push({ id, authorId: ctx.me, text: clean, createdAt: ctx.now });
+  const mentions = [...new Set(options.mentionIds ?? [])].filter((m) => m && m !== ctx.me);
+  card.comments.push({ id, authorId: ctx.me, text: clean, createdAt: ctx.now, ...(mentions.length ? { mentions } : {}) });
   touchCard(card, ctx);
   log(d, ctx, card.boardId, 'card.comment', { card: card.title }, cardId);
   return id;
