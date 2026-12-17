@@ -1,14 +1,17 @@
 import { Plus, X } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import styles from './Checklists.module.css';
+import { LinkCardButton } from './LinkCardButton';
 import { clearItemFormRequest, isItemFormRequested } from '../lib/checklistFocus';
 import { useDraft } from '../lib/drafts';
+import { cardLinkOnly } from '@/lib/links';
 import { actions } from '@/store';
 import { Button, IconButton, Textarea } from '@/ui';
 
 /**
  * Ajout rapide d'items (DESIGN § 4.3) : Entrée ajoute et garde le formulaire ouvert, Échap
  * ferme ; le brouillon survit à une perte de focus. Coller plusieurs lignes ajoute un item par ligne.
+ * Une ligne qui n'est qu'un lien de carte Flowboard (`#c-…`) devient un élément-carte.
  */
 export function AddItemForm({ cardId, checklistId }: { cardId: string; checklistId: string }) {
   // Ouvert d'emblée pour une checklist qui vient d'être créée (AddChecklistPicker).
@@ -26,9 +29,12 @@ export function AddItemForm({ cardId, checklistId }: { cardId: string; checklist
 
   if (!open) {
     return (
-      <Button size="sm" variant="subtle" iconLeft={<Plus />} onClick={() => setOpen(true)} className={styles.addItem}>
-        Ajouter un élément
-      </Button>
+      <div className={styles.addRow}>
+        <Button size="sm" variant="subtle" iconLeft={<Plus />} onClick={() => setOpen(true)}>
+          Ajouter un élément
+        </Button>
+        <LinkCardButton cardId={cardId} checklistId={checklistId} />
+      </div>
     );
   }
 
@@ -59,11 +65,13 @@ export function AddItemForm({ cardId, checklistId }: { cardId: string; checklist
           }
         }}
       />
+      {cardLinkOnly(text) ? <p className={styles.linkHint}>Lien de carte reconnu : l’élément affichera la carte liée.</p> : null}
       <div className={styles.formRow}>
         <Button type="submit" size="sm" variant="primary" disabled={!text.trim()}>
           Ajouter
         </Button>
         <IconButton size="sm" label="Fermer" icon={<X />} onClick={() => setOpen(false)} />
+        <LinkCardButton cardId={cardId} checklistId={checklistId} />
       </div>
     </form>
   );

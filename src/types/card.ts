@@ -25,6 +25,12 @@ export interface CheckItem {
   done: boolean;
   due?: ISO;
   memberId?: MemberId;
+  /**
+   * Élément qui représente une carte liée (comme les cartes « Micro » d'une carte « Master »).
+   * Le texte contient le lien `#c-<id>` (éventuellement entouré de texte). Facultatif : à la
+   * lecture, un élément dont le texte n'est qu'un lien de carte Flowboard le reçoit en mémoire.
+   */
+  cardId?: ID;
 }
 
 export interface Checklist {

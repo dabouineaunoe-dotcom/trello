@@ -2,6 +2,7 @@
 import { isLabelColor } from './colors';
 import { bool, EPOCH, iso, isObject, isoOr, key, keys, list, num, oneOf, str } from './sanitize';
 import { isSafeKey } from './ids';
+import { cardLinkOnly } from './links';
 import { cardNumberField, normalizeCardGithub } from './normalizeV2';
 import type { Attachment, Card, CardCover, CheckItem, Checklist, Comment, CustomFieldValue } from '@/types';
 
@@ -14,6 +15,9 @@ function normalizeCheckItem(raw: unknown): CheckItem | null {
   if (due) item.due = due;
   const memberId = key(raw.memberId);
   if (memberId) item.memberId = memberId;
+  // Élément-carte : champ enregistré, sinon dérivé en mémoire d'un texte qui n'est qu'un lien.
+  const cardId = key(raw.cardId) ?? cardLinkOnly(item.text);
+  if (cardId) item.cardId = cardId;
   return item;
 }
 

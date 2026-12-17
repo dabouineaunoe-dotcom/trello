@@ -11,6 +11,7 @@ import { makeBoard, makeCard, makeList } from './factories';
 import { newId } from './ids';
 import { isSafeHttpsUrl } from './urls';
 import { POSITION_STEP } from './positions';
+import { linkImportedCards, rewriteTrelloCardLinks, trelloCardShortLink, trelloShortLinkOfUrl, type TrelloCardResolver } from './trelloLinks';
 import type {
   Attachment,
   BoardBackground,
@@ -42,6 +43,11 @@ export interface ImportContext {
    * où ils deviennent des membres locaux). `drop` : cartes sans membres (artifact).
    */
   people?: 'keep' | 'drop';
+  /**
+   * Cartes déjà dans Flowboard (autres tableaux importés) : résout un shortLink Trello absent de
+   * cet export. Les cartes de l'export lui-même sont toujours résolues.
+   */
+  resolveTrelloCard?: TrelloCardResolver;
 }
 
 type Raw = Record<string, unknown>;
@@ -134,6 +140,19 @@ export function importTrelloBoard(raw: unknown, context: ImportContext): BoardBu
       return list;
     });
 
+  // Ids des cartes attribués d'avance : les liens Trello entre cartes (checklists « Cartes » des
+  // cartes Master, pièces jointes) deviennent des liens Flowboard (élément-carte, pièce jointe carte).
+  const cardIdByTrello = new Map<string, string>();
+  const byShortLink = new Map<string, { id: string; title: string }>();
+  for (const c of objects(raw.cards)) {
+    if (!listIds.has(str(c.idList)) || !str(c.id) || cardIdByTrello.has(str(c.id))) continue;
+    const id = newId();
+    cardIdByTrello.set(str(c.id), id);
+    const shortLink = trelloCardShortLink(c);
+    if (shortLink) byShortLink.set(shortLink, { id, title: str(c.name) || 'Sans titre' });
+  }
+  const resolve: TrelloCardResolver = (shortLink) => byShortLink.get(shortLink) ?? context.resolveTrelloCard?.(shortLink);
+
   const checklistsByCard = new Map<string, Checklist[]>();
   for (const cl of objects(raw.checklists).sort(byPos)) {
     const checklist: Checklist = {
@@ -144,7 +163,8 @@ export function importTrelloBoard(raw: unknown, context: ImportContext): BoardBu
         .sort(byPos)
         .map((it) => {
           const due = iso(it.due);
-          return { id: newId(), text: str(it.name), done: it.state === 'complete', ...(due ? { due } : {}) };
+          const { text, cardId } = rewriteTrelloCardLinks(str(it.name), resolve);
+          return { id: newId(), text, done: it.state === 'complete', ...(due ? { due } : {}), ...(cardId ? { cardId } : {}) };
         }),
     };
     const key = str(cl.idCard);
@@ -175,21 +195,22 @@ export function importTrelloBoard(raw: unknown, context: ImportContext): BoardBu
   const cards: Card[] = [];
   for (const c of objects(raw.cards).sort(byPos)) {
     const listId = listIds.get(str(c.idList));
-    if (!listId) continue;
+    const id = cardIdByTrello.get(str(c.id));
+    if (!listId || !id) continue;
     const index = (cardsPerList.get(listId) ?? 0) + 1;
     cardsPerList.set(listId, index);
     const trelloId = str(c.id);
 
     const attachments: Attachment[] = objects(c.attachments)
       .filter((a) => isSafeHttpsUrl(a.url))
-      .map((a) => ({
-        id: newId(),
-        kind: 'link',
-        name: str(a.name) || str(a.url),
-        url: str(a.url),
-        addedAt: iso(a.date) ?? now,
-        addedBy: context.ownerId,
-      }));
+      .map((a): Attachment => {
+        const common = { id: newId(), addedAt: iso(a.date) ?? now, addedBy: context.ownerId };
+        const shortLink = trelloShortLinkOfUrl(str(a.url));
+        const target = shortLink ? resolve(shortLink) : undefined;
+        if (target && target.id !== id) return { ...common, kind: 'card', name: target.title, refId: target.id };
+        return { ...common, kind: 'link', name: str(a.name) || str(a.url), url: str(a.url) };
+      })
+      .filter((a, i, all) => a.kind !== 'card' || all.findIndex((b) => b.kind === 'card' && b.refId === a.refId) === i);
 
     const customFieldValues: Record<string, CustomFieldValue> = {};
     for (const item of objects(c.customFieldItems)) {
@@ -208,6 +229,7 @@ export function importTrelloBoard(raw: unknown, context: ImportContext): BoardBu
 
     cards.push(
       makeCard({
+        id,
         boardId: board.id,
         listId,
         title: str(c.name) || 'Sans titre',
@@ -239,6 +261,7 @@ export function importTrelloBoard(raw: unknown, context: ImportContext): BoardBu
     );
   }
 
+  linkImportedCards(cards);
   return { board, lists, cards, files: [], people };
 }
 

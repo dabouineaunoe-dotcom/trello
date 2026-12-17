@@ -123,7 +123,12 @@ vide, cible absente, refus). Les actions marquées ↶ affichent un toast « Ann
 - **Checklists** : `addChecklist(cardId, title, copyFrom?)`, `updateChecklist(cardId, clId, { title?, hideCompleted? })`,
   `deleteChecklist` ↶, `moveChecklist`, `addCheckItem(cardId, clId, text, index?)`,
   `updateCheckItem(cardId, itemId, { text?, done?, due?, memberId? })`, `deleteCheckItem`,
-  `moveCheckItem(cardId, itemId, toChecklistId, index)`, `convertCheckItemToCard`.
+  `moveCheckItem(cardId, itemId, toChecklistId, index)`, `convertCheckItemToCard`,
+  `addCardCheckItem(cardId, checklistId, targetCardId, index?)` (« Lier une carte » dans une
+  checklist). Élément-carte (`CheckItem.cardId`, comme les cartes Micro d'une carte Master dans
+  Trello) : un texte qui n'est qu'un lien `#c-…` (adresse complète ou non) le devient, à l'ajout
+  (lien bidirectionnel créé si la carte est visible) comme à la lecture (dérivé en mémoire) ;
+  affiché en vignette compacte, « Carte inaccessible » si la carte n'est pas visible.
 - **Pièces jointes et liens** : `addLinkAttachment(cardId, { url, name? })` (un lien `#c-…`/`#b-…`
   devient une pièce jointe carte/tableau), `addFileAttachment(cardId, { name, mime, bytes, dataUrl })`
   (`ATTACHMENT_MIME_TYPES`, plafond `getPlatform().limits.maxAttachmentBytes`), `addCardAttachment`,

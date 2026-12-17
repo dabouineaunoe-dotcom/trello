@@ -18,3 +18,25 @@ export function shareUrl(hash: string): string {
   const { origin, pathname, search } = window.location;
   return `${origin}${pathname}${search}${hash}`;
 }
+
+const CARD_LINK_TOKEN = /^(?:https?:\/\/\S*)?#c-([A-Za-z0-9]{12})$/;
+
+/**
+ * Id de la carte représentée par un élément de checklist dont le texte n'est **qu'un** lien de
+ * carte Flowboard (`#c-<id>` ou adresse complète contenant `#c-<id>`), sinon `null`.
+ */
+export function cardLinkOnly(text: string): ID | null {
+  return CARD_LINK_TOKEN.exec(text.trim())?.[1] ?? null;
+}
+
+/**
+ * Texte d'un élément-carte sans son lien `#c-<id>` (adresse complète comprise) : ce qui
+ * l'entoure, à afficher en légende ; `''` si le texte n'est que le lien.
+ */
+export function textAroundCardLink(text: string, cardId: ID): string {
+  return text
+    .split(/\s+/)
+    .filter((token) => cardLinkOnly(token) !== cardId)
+    .join(' ')
+    .trim();
+}

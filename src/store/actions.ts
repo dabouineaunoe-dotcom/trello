@@ -173,6 +173,8 @@ export const actions = {
   deleteChecklist: bind(checklists.deleteChecklist, 'Checklist supprimée'),
   moveChecklist: bind(checklists.moveChecklist),
   addCheckItem: bind(checklists.addCheckItem),
+  /** Ajoute un élément-carte (« Lier une carte » dans une checklist) + lien bidirectionnel. */
+  addCardCheckItem: bind(checklists.addCardCheckItem),
   updateCheckItem: bind(checklists.updateCheckItem),
   deleteCheckItem: bind(checklists.deleteCheckItem),
   moveCheckItem: bind(checklists.moveCheckItem),

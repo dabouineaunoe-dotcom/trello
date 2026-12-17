@@ -154,3 +154,46 @@ describe('import Trello', () => {
     expect(again.board.roles).toEqual({ autre: 'admin' });
   });
 });
+
+describe('import Trello : cartes liées (Master / Micro)', () => {
+  const EXPORT = {
+    name: 'K4L Master',
+    lists: [{ id: 'l1', name: 'À faire', pos: 1 }],
+    cards: [
+      { id: 'm1', idList: 'l1', name: 'Master', pos: 1, shortLink: 'MASTER01', attachments: [
+        { id: 'a1', name: 'https://trello.com/c/MICRO001', url: 'https://trello.com/c/MICRO001' },
+        { id: 'a2', name: 'Ailleurs', url: 'https://trello.com/c/AUTRE001/3-autre-tableau' },
+      ] },
+      { id: 'u1', idList: 'l1', name: 'Micro front', pos: 2, url: 'https://trello.com/c/MICRO001/2-micro-front' },
+    ],
+    checklists: [
+      { id: 'cl', idCard: 'm1', name: 'Cartes', pos: 1, checkItems: [
+        { id: 'i1', name: 'https://trello.com/c/MICRO001', state: 'complete', pos: 1 },
+        { id: 'i2', name: 'Lot 2 : https://trello.com/c/MICRO001/2-micro-front', state: 'incomplete', pos: 2 },
+        { id: 'i3', name: 'https://trello.com/c/AUTRE001', state: 'incomplete', pos: 3 },
+      ] },
+    ],
+  };
+
+  it('transforme les liens de carte en éléments-cartes, pièces jointes carte et liens bidirectionnels', () => {
+    const { cards } = importTrelloBoard(EXPORT, { ownerId: 'moi' });
+    const master = cards.find((c) => c.title === 'Master')!;
+    const micro = cards.find((c) => c.title === 'Micro front')!;
+    const items = master.checklists[0]!.items;
+    expect(items[0]).toMatchObject({ text: `#c-${micro.id}`, cardId: micro.id, done: true });
+    expect(items[1]).toMatchObject({ text: `Lot 2 : #c-${micro.id}`, cardId: micro.id });
+    expect(items[2]).toEqual({ id: items[2]!.id, text: 'https://trello.com/c/AUTRE001', done: false });
+    expect(master.attachments[0]).toMatchObject({ kind: 'card', refId: micro.id, name: 'Micro front' });
+    expect(master.attachments[0]?.url).toBeUndefined();
+    expect(master.attachments[1]).toMatchObject({ kind: 'link', url: 'https://trello.com/c/AUTRE001/3-autre-tableau' });
+    expect(master.linkedCardIds).toEqual([micro.id]);
+    expect(micro.linkedCardIds).toEqual([master.id]);
+  });
+
+  it('résout une carte d’un autre tableau déjà importé', () => {
+    const { cards } = importTrelloBoard(EXPORT, { ownerId: 'moi', resolveTrelloCard: (s) => (s === 'AUTRE001' ? { id: 'autreAAAAAAA', title: 'Autre' } : undefined) });
+    const master = cards.find((c) => c.title === 'Master')!;
+    expect(master.checklists[0]!.items[2]).toMatchObject({ text: '#c-autreAAAAAAA', cardId: 'autreAAAAAAA' });
+    expect(master.attachments[1]).toMatchObject({ kind: 'card', refId: 'autreAAAAAAA', name: 'Autre' });
+  });
+});

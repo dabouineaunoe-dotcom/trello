@@ -1,7 +1,10 @@
 import type { Ctx, Data } from '../state';
+import { linkCards } from './attachments';
 import { createCard } from './cards';
 import { allowCard, log, moveInArray, touchCard } from './helpers';
 import { newId } from '@/lib/ids';
+import { cardHash, cardLinkOnly } from '@/lib/links';
+import { canViewBoard } from '@/lib/permissions';
 import type { Card, CheckItem, Checklist, ID, ISO, MemberId } from '@/types';
 
 
@@ -67,15 +70,43 @@ export function moveChecklist(d: Data, ctx: Ctx, cardId: ID, checklistId: ID, to
   touchCard(card, ctx);
 }
 
+/** Vrai si la carte existe et que son tableau est visible de l'utilisateur (sans toast). */
+function isVisibleCard(d: Data, ctx: Ctx, id: ID): boolean {
+  const target = d.cards[id];
+  const board = target ? d.boards[target.boardId] : undefined;
+  return Boolean(board && canViewBoard(board, ctx.me));
+}
+
+/** Crée le lien bidirectionnel avec la carte représentée par un élément, si elle est visible. */
+function linkItemCard(d: Data, ctx: Ctx, cardId: ID, targetId: ID): void {
+  if (targetId !== cardId && isVisibleCard(d, ctx, targetId)) linkCards(d, ctx, cardId, targetId);
+}
+
+/**
+ * Ajoute un élément. Un texte qui n'est qu'un lien de carte Flowboard (`#c-…`, adresse complète
+ * ou non) crée un élément-carte (`cardId`) et lie les deux cartes dans les deux sens.
+ */
 export function addCheckItem(d: Data, ctx: Ctx, cardId: ID, checklistId: ID, text: string, index?: number): ID | null {
   if (!allowCard(d, ctx, cardId)) return null;
   const found = findChecklist(d, cardId, checklistId);
   const clean = text.trim();
   if (!found || !clean) return null;
   const item: CheckItem = { id: newId(), text: clean, done: false };
+  const linked = cardLinkOnly(clean);
+  if (linked) item.cardId = linked;
   found.checklist.items.splice(index ?? found.checklist.items.length, 0, item);
   touchCard(found.card, ctx);
+  if (linked) linkItemCard(d, ctx, cardId, linked);
   return item.id;
+}
+
+/**
+ * « Lier une carte » depuis une checklist : ajoute un élément-carte vers `targetCardId` (carte
+ * visible, différente de la carte courante) et le lien bidirectionnel.
+ */
+export function addCardCheckItem(d: Data, ctx: Ctx, cardId: ID, checklistId: ID, targetCardId: ID, index?: number): ID | null {
+  if (targetCardId === cardId || !isVisibleCard(d, ctx, targetCardId)) return null;
+  return addCheckItem(d, ctx, cardId, checklistId, cardHash(targetCardId), index);
 }
 
 export interface CheckItemPatch {
@@ -100,10 +131,20 @@ export function updateCheckItem(d: Data, ctx: Ctx, cardId: ID, itemId: ID, patch
   const found = card ? findItem(card, itemId) : null;
   if (!card || !found) return;
   const { item } = found;
-  if (patch.text?.trim()) item.text = patch.text.trim();
+  if (patch.text?.trim()) {
+    item.text = patch.text.trim();
+    const linked = cardLinkOnly(item.text);
+    if (linked && linked !== item.cardId) {
+      item.cardId = linked;
+      linkItemCard(d, ctx, cardId, linked);
+    } else if (!linked && item.cardId && !item.text.includes(`#c-${item.cardId}`)) {
+      delete item.cardId;
+    }
+  }
   if (patch.done !== undefined && patch.done !== item.done) {
     item.done = patch.done;
-    log(d, ctx, card.boardId, patch.done ? 'card.checkitem.done' : 'card.checkitem.undone', { card: card.title, item: item.text }, cardId);
+    const label = (item.cardId && isVisibleCard(d, ctx, item.cardId) ? d.cards[item.cardId]?.title : undefined) ?? item.text;
+    log(d, ctx, card.boardId, patch.done ? 'card.checkitem.done' : 'card.checkitem.undone', { card: card.title, item: label }, cardId);
   }
   if (patch.due !== undefined) {
     if (patch.due) item.due = patch.due;

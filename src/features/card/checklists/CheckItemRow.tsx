@@ -1,13 +1,21 @@
 import { useSortable } from '@dnd-kit/sortable';
 import { CSS } from '@dnd-kit/utilities';
-import { ArrowUpRight, Clock, GripVertical, MoreHorizontal, Trash2, UserPlus } from 'lucide-react';
+import { ArrowUpRight, Clock, GripVertical, MoreHorizontal, Pencil, Trash2, UserPlus } from 'lucide-react';
 import { useState } from 'react';
+import { CheckItemCard } from './CheckItemCard';
 import styles from './Checklists.module.css';
 import { ItemDuePicker, ItemMemberPicker } from './ItemPickers';
 import { dueStatus, formatDue, formatFull } from '@/lib/dates';
-import { actions, useMembers } from '@/store';
+import { actions, useBoard, useCard, useMembers } from '@/store';
 import type { CheckItem } from '@/types';
 import { Avatar, Button, Checkbox, cx, IconButton, Menu, Popover, Textarea, toast, usePopover } from '@/ui';
+
+/** Titre lisible d'un élément-carte (carte visible) ou `null` (introuvable ou inaccessible). */
+function useItemCardTitle(item: CheckItem): string | null {
+  const card = useCard(item.cardId);
+  const board = useBoard(card?.boardId);
+  return card && board ? card.title : null;
+}
 
 interface CheckItemRowProps {
   cardId: string;
@@ -28,6 +36,13 @@ export function CheckItemRow({ cardId, checklistId, item, index, canEdit }: Chec
   const people = useMembers(item.memberId ? [item.memberId] : []);
   const person = item.memberId ? people[item.memberId] : undefined;
   const status = dueStatus(item);
+  // Élément-carte : nommé par le titre de la carte liée (jamais par son id s'il est inaccessible).
+  const linkedTitle = useItemCardTitle(item);
+  const spoken = item.cardId ? (linkedTitle ?? 'Carte inaccessible') : item.text;
+  const startEditing = () => {
+    setText(item.text);
+    setEditing(true);
+  };
 
   const save = () => {
     if (text.trim() && text.trim() !== item.text) actions.updateCheckItem(cardId, item.id, { text });
@@ -52,11 +67,11 @@ export function CheckItemRow({ cardId, checklistId, item, index, canEdit }: Chec
       className={cx(styles.item, sortable.isDragging && styles.itemDragging, editing && styles.itemEditing)}
     >
       {canEdit ? (
-        <button type="button" className={styles.handle} aria-label={`Déplacer « ${item.text} »`} {...sortable.attributes} {...sortable.listeners}>
+        <button type="button" className={styles.handle} aria-label={`Déplacer « ${spoken} »`} {...sortable.attributes} {...sortable.listeners}>
           <GripVertical aria-hidden />
         </button>
       ) : null}
-      <Checkbox className={styles.itemCheck} checked={item.done} disabled={!canEdit} onChange={(done) => actions.updateCheckItem(cardId, item.id, { done })} aria-label={item.text} />
+      <Checkbox className={styles.itemCheck} checked={item.done} disabled={!canEdit} onChange={(done) => actions.updateCheckItem(cardId, item.id, { done })} aria-label={spoken} />
       {editing ? (
         <form
           className={styles.itemForm}
@@ -94,14 +109,13 @@ export function CheckItemRow({ cardId, checklistId, item, index, canEdit }: Chec
         </form>
       ) : (
         <>
-          {canEdit ? (
+          {item.cardId ? (
+            <CheckItemCard item={{ ...item, cardId: item.cardId }} />
+          ) : canEdit ? (
             <button
               type="button"
               className={cx(styles.itemText, item.done && styles.itemDone)}
-              onClick={() => {
-                setText(item.text);
-                setEditing(true);
-              }}
+              onClick={startEditing}
               aria-label={`Modifier « ${item.text} »`}
             >
               {item.text}
@@ -149,7 +163,9 @@ export function CheckItemRow({ cardId, checklistId, item, index, canEdit }: Chec
         anchorRef={menu.anchorRef}
         title="Élément"
         items={[
-          { id: 'convert', label: 'Convertir en carte', icon: <ArrowUpRight />, onSelect: () => convert() },
+          item.cardId
+            ? { id: 'edit', label: 'Modifier le texte', icon: <Pencil />, onSelect: startEditing }
+            : { id: 'convert', label: 'Convertir en carte', icon: <ArrowUpRight />, onSelect: () => convert() },
           { type: 'separator' },
           { id: 'delete', label: 'Supprimer', icon: <Trash2 />, danger: true, onSelect: remove },
         ]}

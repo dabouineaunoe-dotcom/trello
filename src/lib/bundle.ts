@@ -145,7 +145,14 @@ export function remapBundle(source: BoardBundle, options: RemapOptions): BoardBu
         id: remap(cl.id),
         items: cl.items.map((it) => {
           const { memberId, ...rest } = it;
-          return keepPeople && memberId ? { ...rest, id: remap(it.id), memberId } : { ...rest, id: remap(it.id) };
+          const next = keepPeople && memberId ? { ...rest, id: remap(it.id), memberId } : { ...rest, id: remap(it.id) };
+          // Élément-carte vers une carte du lot : suit la nouvelle carte (texte et champ).
+          if (it.cardId && cardIds.has(it.cardId)) {
+            const to = remap(it.cardId);
+            next.cardId = to;
+            next.text = it.text.split(`#c-${it.cardId}`).join(`#c-${to}`);
+          }
+          return next;
         }),
       })),
       attachments,
